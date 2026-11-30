@@ -25,6 +25,8 @@
 
 library;
 
+import 'package:flutter/services.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:solidui/solidui.dart';
@@ -43,6 +45,13 @@ void main() async {
 
   WidgetsFlutterBinding.ensureInitialized();
   SolidSecurityKeyCentralManager.instance;
+
+  // 20261124 gjw Draw behind the status and navigation bars on every Android
+  // version, as Android 15 and later already insist. Older versions kept
+  // solid bars, so the app looked different by version, which Play flags.
+  // Scaffold, AppBar and SafeArea keep the content clear of the bars.
+
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   // 20260929 gjw Listen for the native sign-in browser's events BEFORE any
   // login can start, so the first attempt is recorded too. The events are the
