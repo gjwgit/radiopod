@@ -166,6 +166,11 @@ MyApplication* my_application_new() {
   // in the top-left corner with the rest black (flutter/flutter#196476).
   // Remove once that is fixed upstream. Wayland stays as the fallback where no
   // X server is available.
+  //
+  // 20261206 gjw Still present in Flutter 3.50.2; fixed on master by
+  // flutter/flutter#197763 (3 Dec 2026), so remove once a stable release
+  // carries it.
+
   gdk_set_allowed_backends("x11,wayland");
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
