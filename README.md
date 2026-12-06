@@ -1,6 +1,6 @@
 # RadioPod
 
-> Privacy-First Internet Radio and Podcast Player
+> Privacy-First Internet Radio Pod and Podcast Player from Togaware
 
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/dart-%230175C2.svg?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
@@ -11,6 +11,8 @@
 [![Github Version](https://img.shields.io/badge/dynamic/yaml?url=https://raw.githubusercontent.com/gjwgit/radiopod/master/pubspec.yaml&query=$.version&label=version)](https://github.com/gjwgit/radiopod/blob/dev/CHANGELOG.md)
 [![Github Last Updated](https://img.shields.io/github/last-commit/gjwgit/radiopod?label=last%20updated)](https://github.com/gjwgit/radiopod/commits/dev/)
 [![GitHub Issues](https://img.shields.io/github/issues/gjwgit/radiopod)](https://github.com/gjwgit/radiopod/issues)
+
+Your data. Your privacy. Your choice to share.
 
 [RadioPod](https://gjwgit.github.io/radiopod/) plays internet radio
 and podcasts.  It is a simple privacy-first alternative to the many
