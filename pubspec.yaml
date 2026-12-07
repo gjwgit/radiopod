@@ -76,7 +76,7 @@ dependencies:
   rxdart: ^0.28.0
   shared_preferences: ^2.5.5
   solidpod: ^2.0.0
-  solidui: ^2.0.0
+  solidui: ^2.0.2
 
   # 20260925 gjw Declared directly, though solidui already pulls it in, so
   # the station properties dialog can open a station's homepage and hand its
