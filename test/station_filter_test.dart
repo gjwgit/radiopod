@@ -109,4 +109,30 @@ void main() {
     expect(castMatches(cast, 'megaproject'), isTrue);
     expect(castMatches(cast, 'cricket'), isFalse);
   });
+
+  test('the Radio | Podcast toggle shows the kinds turned on', () {
+    const both = {LibraryKind.radio, LibraryKind.podcast};
+    expect(kindShown(_radio, both), isTrue);
+    expect(kindShown(_podcast, both), isTrue);
+    expect(kindShown(_radio, {LibraryKind.podcast}), isFalse);
+    expect(kindShown(_podcast, {LibraryKind.podcast}), isTrue);
+    expect(kindShown(_podcast, {LibraryKind.radio}), isFalse);
+  });
+
+  test('the toggle round-trips through its stored text', () {
+    for (final kinds in [
+      {LibraryKind.radio},
+      {LibraryKind.podcast},
+      {LibraryKind.radio, LibraryKind.podcast},
+    ]) {
+      expect(LibraryKind.parse(LibraryKind.format(kinds)), kinds);
+    }
+  });
+
+  test('a missing or stale stored toggle shows everything', () {
+    final all = LibraryKind.values.toSet();
+    expect(LibraryKind.parse(''), all);
+    expect(LibraryKind.parse('video'), all);
+    expect(LibraryKind.parse('video, podcast'), {LibraryKind.podcast});
+  });
 }

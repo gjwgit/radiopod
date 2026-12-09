@@ -40,6 +40,11 @@ class ViewPrefs {
 
   static const stationsFilterPlaylist = 'stations_filter_playlist';
 
+  /// Stations screen: the kinds the Radio | Podcast toggle shows, as
+  /// `LibraryKind.format` writes them.
+
+  static const stationsKinds = 'stations_kinds';
+
   /// Search screen: the name of the `SearchField` last chosen, so the
   /// segmented control comes back where it was left.
 

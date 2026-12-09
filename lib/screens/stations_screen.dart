@@ -31,6 +31,7 @@ import 'package:provider/provider.dart';
 
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/screens/podcast_screen.dart';
+import 'package:radiopod/screens/stations_widgets/kind_toggle.dart';
 import 'package:radiopod/screens/stations_widgets/on_air_follower.dart';
 import 'package:radiopod/screens/stations_widgets/station_empty_state.dart';
 import 'package:radiopod/screens/stations_widgets/station_playlists_dialog.dart';
@@ -38,6 +39,7 @@ import 'package:radiopod/screens/stations_widgets/station_properties_dialog.dart
 import 'package:radiopod/screens/stations_widgets/station_pull_refresh.dart';
 import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/player.dart';
+import 'package:radiopod/services/view_prefs.dart';
 import 'package:radiopod/utils/station_filter.dart';
 import 'package:radiopod/widgets/app_snack_bar.dart';
 import 'package:radiopod/widgets/cast_controls.dart';
@@ -70,6 +72,30 @@ class _StationsScreenState extends State<StationsScreen> {
   final _filter = TextEditingController();
   final _follower = OnAirFollower();
 
+  /// The kinds the Radio | Podcast toggle shows, remembered on the device.
+
+  Set<LibraryKind> _kinds = LibraryKind.values.toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadKinds();
+  }
+
+  Future<void> _loadKinds() async {
+    final stored = await ViewPrefs.getString(
+      ViewPrefs.stationsKinds,
+      orElse: '',
+    );
+    if (!mounted) return;
+    setState(() => _kinds = LibraryKind.parse(stored));
+  }
+
+  void _setKinds(Set<LibraryKind> kinds) {
+    setState(() => _kinds = kinds);
+    ViewPrefs.setString(ViewPrefs.stationsKinds, LibraryKind.format(kinds));
+  }
+
   @override
   void dispose() {
     _filter.dispose();
@@ -81,9 +107,12 @@ class _StationsScreenState extends State<StationsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final query = _filter.text.trim().toLowerCase();
+    final everyKind = _kinds.length == LibraryKind.values.length;
     final visible = [
       for (final s in provider.stations)
-        if (stationMatches(s, provider.castsOf(s.id), query)) s,
+        if (kindShown(s, _kinds) &&
+            stationMatches(s, provider.castsOf(s.id), query))
+          s,
     ];
 
     return StartupOverlay(
@@ -91,7 +120,11 @@ class _StationsScreenState extends State<StationsScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: KindToggle(shown: _kinds, onChanged: _setKinds),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Row(
               children: [
                 // 20261016 gjw While something plays, the empty box says
@@ -164,14 +197,17 @@ class _StationsScreenState extends State<StationsScreen> {
                         : visible.isEmpty
                         ? PullableFill(
                             child: StationEmptyState(
-                              filtered: query.isNotEmpty,
+                              filtered: query.isNotEmpty || !everyKind,
                             ),
                           )
                         : _list(
                             provider,
                             visible,
                             query: query,
-                            reorderable: query.isEmpty,
+                            // A position among only the radio stations, or
+                            // only the podcasts, says nothing about where a
+                            // row sits among the hidden kind; see [_list].
+                            reorderable: query.isEmpty && everyKind,
                           ),
                   ),
           ),
