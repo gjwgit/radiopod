@@ -170,8 +170,11 @@ MyApplication* my_application_new() {
   // 20261206 gjw Still present in Flutter 3.50.2; fixed on master by
   // flutter/flutter#197763 (3 Dec 2026), so remove once a stable release
   // carries it.
+  //
+  // 20261213 gjw Disabled: fixed in Flutter 3.50.3, so Wayland draws the full
+  // window again. Kept for now in case it comes back.
 
-  gdk_set_allowed_backends("x11,wayland");
+  // gdk_set_allowed_backends("x11,wayland");
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
