@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.5 Material UI
 
++ README: log in from the Profile menu at the top right [2.5.10 20261213 gjw]
 + Drop the XWayland workaround, fixed in Flutter 3.50.3 [2.5.9 20261213 gjw]
 + Radio | Podcast toggle on the Stations page [2.5.8 20261210 gjw]
 + Edge-to-edge display on every Android version [2.5.7 20261124 gjw]
