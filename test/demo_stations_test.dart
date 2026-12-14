@@ -34,8 +34,8 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   group('the starter stations themselves', () {
-    test('there are five', () {
-      expect(demoStations, hasLength(5));
+    test('there are six', () {
+      expect(demoStations, hasLength(6));
     });
 
     // 20261008 gjw THE ORDER IS THE ORDER SHOWN. There is no sort field and
@@ -46,6 +46,7 @@ void main() {
 
     test('they are in the intended order', () {
       expect(demoStations.map((s) => s.name), [
+        'ABC Radio National',
         'BBC World Service',
         'ABC Lounge',
         'Radio Paradise',
