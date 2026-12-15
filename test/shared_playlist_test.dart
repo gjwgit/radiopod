@@ -159,6 +159,58 @@ void main() {
     });
   });
 
+  // 20261215 gjw A shared playlist follows its owner, so an edit to its
+  // stations would be undone at the next load. They are refused instead.
+
+  group('a shared playlist is read-only', () {
+    AppProvider withShare() => _provider()
+      ..takeInShared(_url, _owner, 't1', (
+        name: 'Road trip',
+        stations: [_same, _new],
+      ));
+
+    test('stations cannot be added, removed or reordered', () async {
+      final p = withShare();
+      final id = _shared(p).id;
+      final before = _shared(p).stationIds;
+
+      expect(await p.addToPlaylist(id, 'm1'), isNotNull);
+      expect(await p.removeFromPlaylist(id, before.first), isNotNull);
+      expect(await p.reorderInPlaylist(id, 0, 1), isNotNull);
+      expect(_shared(p).stationIds, before);
+    });
+
+    test('it can still be renamed and deleted', () async {
+      final p = withShare();
+
+      await p.renamePlaylist(_shared(p).id, 'Mine now');
+      expect(_shared(p).name, 'Mine now');
+
+      await p.deletePlaylist(_shared(p).id);
+      expect(p.playlists.where((x) => x.isShared), isEmpty);
+    });
+
+    test('an own playlist is still editable', () async {
+      final p = withShare();
+
+      expect(await p.removeFromPlaylist('p1', 'm1'), isNull);
+      expect(p.playlists.firstWhere((x) => x.id == 'p1').stationIds, isEmpty);
+    });
+  });
+
+  test('the owner is named as the status bar names a Pod', () {
+    Playlist by(String? webId) =>
+        Playlist(id: 'x', name: 'y', sharedFrom: _url, sharedBy: webId);
+
+    expect(by(_owner).sharedByLabel, 'owner.example');
+    expect(
+      by('https://pods.example/kt/profile/card#me').sharedByLabel,
+      'pods.example/kt',
+    );
+    expect(by('https://id.example/alice#me').sharedByLabel, 'id.example/alice');
+    expect(by(null).sharedByLabel, 'another user');
+  });
+
   test('a shared playlist keeps its link through JSON', () {
     const p = Playlist(
       id: 'p9',

@@ -66,6 +66,20 @@ class Playlist {
 
   bool get isShared => sharedFrom != null;
 
+  /// [sharedBy] as a reader would say it: the WebID without its scheme or its
+  /// `/profile/card#me`, so `https://pods.example/kt/profile/card#me` reads
+  /// `pods.example/kt`, as the status bar names a Pod.
+
+  String get sharedByLabel {
+    final webId = sharedBy;
+    if (webId == null || webId.isEmpty) return 'another user';
+
+    return webId
+        .replaceFirst(RegExp(r'^https?://'), '')
+        .replaceFirst(RegExp(r'/profile/card(#.*)?$'), '')
+        .replaceFirst(RegExp(r'#.*$'), '');
+  }
+
   // ── Serialisation ─────────────────────────────────────────────────────────
 
   Map<String, dynamic> toJson() => {

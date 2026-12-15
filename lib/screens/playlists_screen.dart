@@ -235,7 +235,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       // copy each time the library loads.
       subtitle: Text(
         '$n station${n == 1 ? '' : 's'}'
-        '${playlist.isShared ? ' · shared by ${playlist.sharedBy ?? 'another user'}' : ''}',
+        '${playlist.isShared ? ' · shared by ${playlist.sharedByLabel}' : ''}',
         overflow: TextOverflow.ellipsis,
       ),
       trailing: Row(
@@ -266,7 +266,10 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
                   enabled: n > 0,
                   child: const Text('Play playlist'),
                 ),
-                const PopupMenuItem(value: 'share', child: Text('Share…')),
+                // Only from a library on the Pod, and only an own playlist:
+                // a shared one is the owner's to share.
+                if (provider.source == LibrarySource.pod && !playlist.isShared)
+                  const PopupMenuItem(value: 'share', child: Text('Share…')),
                 const PopupMenuItem(value: 'rename', child: Text('Rename…')),
                 const PopupMenuItem(
                   value: 'delete',
@@ -291,9 +294,13 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
       ),
       children: [
         if (stations.isEmpty)
-          const ListTile(
+          ListTile(
             dense: true,
-            title: Text('Empty. Add stations with Manage playlists, above.'),
+            title: Text(
+              playlist.isShared
+                  ? 'Empty. Its owner has shared no stations in it.'
+                  : 'Empty. Add stations with Manage playlists, above.',
+            ),
           )
         else
           // 20261005 gjw Reorderable, so a playlist can be put in the order
@@ -340,11 +347,28 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
     List<Station> stations,
     NowPlaying now,
     int index,
-  ) => SwipeToRemove(
-    key: ValueKey('${playlist.id}:${s.id}'),
-    onRemove: () => provider.removeFromPlaylist(playlist.id, s.id),
-    child: _playlistTile(context, provider, playlist, s, stations, now, index),
-  );
+  ) {
+    final tile = _playlistTile(
+      context,
+      provider,
+      playlist,
+      s,
+      stations,
+      now,
+      index,
+    );
+    final key = ValueKey('${playlist.id}:${s.id}');
+
+    // A shared playlist's stations are its owner's, so no swipe removes one.
+
+    return playlist.isShared
+        ? KeyedSubtree(key: key, child: tile)
+        : SwipeToRemove(
+            key: key,
+            onRemove: () => provider.removeFromPlaylist(playlist.id, s.id),
+            child: tile,
+          );
+  }
 
   /// The tile inside [_playlistRow], which a swipe left removes from the
   /// playlist without asking: the station stays in the library.
@@ -425,7 +449,7 @@ class _PlaylistsScreenState extends State<PlaylistsScreen> {
         // DELIBERATELY WITHOUT A TOOLTIP, for the reason given on the
         // Stations screen: a tooltip is an OverlayPortal and reordering
         // re-parents the dragged row, which asserts mid-drag.
-        if (_query.isEmpty)
+        if (_query.isEmpty && !playlist.isShared)
           ReorderableDragStartListener(
             index: index,
             child: const Padding(

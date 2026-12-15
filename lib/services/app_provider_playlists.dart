@@ -90,9 +90,24 @@ extension PlaylistLibrary on AppProvider {
     return (fileName: fileName, error: error);
   }
 
+  /// The refusal for an edit to a playlist someone else shared, or null for
+  /// one of the user's own.
+  ///
+  /// 20261215 gjw A shared playlist follows the owner's copy at every load,
+  /// so an edit here would be undone silently at the next start. It is
+  /// read-only instead: it can be renamed, moved or deleted, but its stations
+  /// are the owner's.
+
+  String? _sharedRefusal(String playlistId) =>
+      _playlists.any((p) => p.id == playlistId && p.isShared)
+      ? 'A shared playlist follows its owner and cannot be edited here.'
+      : null;
+
   /// Add [stationId] to [playlistId], ignoring a station already in it.
 
   Future<String?> addToPlaylist(String playlistId, String stationId) {
+    final refused = _sharedRefusal(playlistId);
+    if (refused != null) return Future.value(refused);
     _playlists = [
       for (final p in _playlists)
         if (p.id == playlistId && !p.stationIds.contains(stationId))
@@ -105,6 +120,8 @@ extension PlaylistLibrary on AppProvider {
   }
 
   Future<String?> removeFromPlaylist(String playlistId, String stationId) {
+    final refused = _sharedRefusal(playlistId);
+    if (refused != null) return Future.value(refused);
     _playlists = [
       for (final p in _playlists)
         if (p.id == playlistId)
@@ -165,6 +182,8 @@ extension PlaylistLibrary on AppProvider {
     int newIndex,
   ) {
     if (oldIndex == newIndex) return Future.value();
+    final refused = _sharedRefusal(playlistId);
+    if (refused != null) return Future.value(refused);
 
     final index = _playlists.indexWhere((p) => p.id == playlistId);
     if (index == -1) return Future.value();

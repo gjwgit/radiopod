@@ -89,6 +89,16 @@ class SettingsScreen extends StatelessWidget {
               const Gap(12),
               _paragraph(
                 cs,
+                'Sharing a playlist grants the Solid user you name access to '
+                'an encrypted copy of that one playlist, and nothing else on '
+                "your Pod. A playlist shared with you is read from its owner's "
+                'Pod each time your library loads, so their Solid server sees '
+                'that request. No one else\'s Pod is contacted until a playlist '
+                'has been shared with you.',
+              ),
+              const Gap(12),
+              _paragraph(
+                cs,
                 'Radio-Browser offers an endpoint for apps to report which '
                 'station a listener picked. This data feeds its popularity ranking. '
                 'RadioPod does not call it. Nothing about what you listen to '

@@ -134,11 +134,18 @@ login timestamp and other standard server logging of meta data.
 + Your stations and playlists are **encrypted before they leave your
   device** and written to your own Solid Pod. The server holding them,
   and its administrators, cannot read your stations and playlists.
-+ The **only third parties contacted are Radio-Browser and Podcast
-  Index**, and only when you search in **Subscribe**, add a
-  station by hand, or refresh a station's details. Podcast Index is
-  asked only when you search for a podcast; it is sent your search
-  text and the app name, and the code is in
++ **Sharing a playlist** is a choice made from the playlist's menu.
+  RadioPod writes an encrypted copy of that one playlist, its name and
+  stations, to your Pod and grants the person you name access to it;
+  nothing else on your Pod is shared. A playlist shared **with** you is
+  read from its owner's Pod each time your library loads, so the
+  owner's Solid server sees that request. No one else's Pod is
+  contacted until a playlist has been shared with you.
++ Beyond Solid servers, the **only third parties contacted are
+  Radio-Browser and Podcast Index**, and only when you search in
+  **Subscribe**, add a station by hand, or refresh a station's
+  details. Podcast Index is asked only when you search for a podcast;
+  it is sent your search text and the app name, and the code is in
   `lib/services/podcast_index.dart`. For Radio-Browser: It is sent
   your search text, the stream address you typed, or the station's
   Radio-Browser id, and the app name and versions (e.g., RadioPod
