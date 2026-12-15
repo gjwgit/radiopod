@@ -52,6 +52,7 @@ import 'package:radiopod/utils/platform_io.dart'
 
 part 'radio_audio_handler_casts.dart';
 part 'radio_audio_handler_focus.dart';
+part 'radio_audio_handler_queue.dart';
 part 'radio_audio_handler_stream_end.dart';
 
 /// The single audio handler, shared by the Flutter UI, the system
@@ -152,9 +153,10 @@ class RadioAudioHandler extends BaseAudioHandler {
 
   AfterCast afterCast = AfterCast.older;
 
-  /// Called when [stop] has silenced the player. Not called by a Pause, nor
-  /// by the silence [playStation] makes between stations. Player.init points
-  /// it at the sleep timer, which a stop resets.
+  /// Called when [stop] or the listener's [pause] has silenced the player.
+  /// Not called by a pause for another app's sound, nor by the silence
+  /// [playStation] makes between stations. Player.init points it at the
+  /// sleep timer, which a stop resets.
 
   void Function()? onStopped;
 
@@ -176,6 +178,12 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// listener state is the store's; this copy supplies title and length.
 
   Cast? _currentCast;
+
+  /// When this device last set the place in [_currentCast]: the stamp it
+  /// was opened with, then each save. A stored stamp newer than this came
+  /// from elsewhere, in practice another device by way of the Pod.
+
+  DateTime? _castSavedAt;
 
   /// Saves the cast's place every [castSaveEvery] while it plays.
 
@@ -215,6 +223,32 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// each one to re-read its children.
 
   final _childSubjects = <String, BehaviorSubject<Map<String, dynamic>>>{};
+
+  /// The station the browse folders were last told is on air; see
+  /// `_markOnAir`.
+
+  String? _markedOnAir;
+
+  /// Completed by the first [setLibrary].
+  ///
+  /// 20261119 gjw THE CAR ASKED BEFORE THE LIBRARY WAS IN. The handler is
+  /// live, and Android Auto browsing it, from the moment AudioService.init
+  /// returns, but Player.init still has preferences, the casts and the icons
+  /// to load before it hands over the library. That gap grew with podcasts
+  /// (every episode's notes are decoded first), and a car asking inside it
+  /// was told All Stations was empty. The nudge from setLibrary does not
+  /// reliably make Auto ask again, so the station list stayed empty in the
+  /// car while the phone showed it in full. Browsing now waits for it.
+
+  final _libraryLoaded = Completer<void>();
+
+  /// Wait for the first library, but never for ever: a Player.init that
+  /// failed must still let the car see an empty tree rather than hang.
+
+  Future<void> _libraryReady() => _libraryLoaded.future.timeout(
+    const Duration(seconds: 10),
+    onTimeout: () {},
+  );
 
   RadioAudioHandler() {
     _player.playbackEventStream.listen(
@@ -293,6 +327,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   void setLibrary(List<Station> stations, List<Playlist> playlists) {
     _stations = stations;
     _playlists = playlists;
+    if (!_libraryLoaded.isCompleted) _libraryLoaded.complete();
 
     // Nudge every subscribed folder. The value is the subscription options
     // map, which we do not use; it is the notification itself that matters.
@@ -359,6 +394,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     _currentStation = station;
     _currentTrack = null;
     _currentCast = cast;
+    _castSavedAt = cast?.updatedAt;
     _castEnding = false;
     _pausedForOther = false;
     _focusPoll?.cancel();
@@ -471,7 +507,11 @@ class RadioAudioHandler extends BaseAudioHandler {
   @override
   Future<void> play() async {
     final station = _currentStation;
-    if (_stopped && station != null) {
+
+    // Nothing to play: nothing started yet, or its station deleted.
+
+    if (station == null) return;
+    if (_stopped) {
       await playStation(
         station,
         queue: _queueStations,
@@ -488,7 +528,9 @@ class RadioAudioHandler extends BaseAudioHandler {
     // come in mid-word. See [castResumeBack].
 
     if (_currentCast != null && !_player.playing) {
-      await _player.seek(resumeFrom(_player.position));
+      final moved = _castMovedElsewhere();
+      await _player.seek(resumeFrom(moved?.position ?? _player.position));
+      if (moved != null) _takeCastPlace(moved);
     }
     await _player.play();
   }
@@ -523,6 +565,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   @override
   Future<void> pause() async {
     await _player.pause();
+    if (!_pausedForOther) onStopped?.call();
     await _saveCastPlace();
   }
 
@@ -599,6 +642,7 @@ class RadioAudioHandler extends BaseAudioHandler {
     // only once nothing is left to hear.
 
     onStopped?.call();
+    _markOnAir();
     playbackState.add(
       playbackState.value.copyWith(
         processingState: AudioProcessingState.idle,
@@ -627,87 +671,6 @@ class RadioAudioHandler extends BaseAudioHandler {
     await super.stop();
   }
 
-  /// Republish the current media item with the track [icy] announces.
-  ///
-  /// NOT AVAILABLE ON EVERY PLATFORM. just_audio_media_kit reports
-  /// `icyMetadata: null` unconditionally, so on Linux and Windows desktop
-  /// this never fires and the subtitle stays on the station's own details.
-  /// Plenty of streams on the supported platforms send nothing either, or
-  /// send their own station name rather than a song, so the UI must always
-  /// read as correct with no track at all.
-
-  void _broadcastTrack(IcyMetadata? icy) => _setTrack(icy?.info?.title);
-
-  /// Publish [title] as the song on air, ignoring a repeat of what is already
-  /// showing so the media session is not churned on every poll.
-
-  void _setTrack(String? title) {
-    final station = _currentStation;
-
-    // A cast's title is its track; anything a podcast host embeds as ICY
-    // metadata is not wanted over it.
-
-    if (station == null || _currentCast != null) return;
-
-    final track = _cleanTrack(title);
-    if (track == _currentTrack) return;
-
-    _currentTrack = track;
-    mediaItem.add(_nowItem());
-    _publishQueue();
-  }
-
-  /// Publish the queue, with the station now playing carrying EXACTLY what
-  /// [mediaItem] carries.
-  ///
-  /// 20261006 gjw Android's Bluetooth stack will not hand the car anything
-  /// until the session's metadata agrees with the queue row named by the
-  /// active queue id. When they disagree it waits, and then gives up:
-  ///
-  ///     E MediaPlayerWrapper: Timeout while waiting for metadata to sync
-  ///       Current Metadata: title="Celine Dion" artist="Celine Dion - ..."
-  ///       QueueItem(7):     title="Celine Dion" artist="The United Arab ..."
-  ///
-  /// They could never agree. The now-playing item puts the song on air in
-  /// the artist slot (CLAUDE.md §11) and prefers the user's chosen icon for
-  /// artwork, while the queue was built from plain [stationMediaItem] calls
-  /// carrying the station's codec-and-bitrate subtitle and its own logo. So
-  /// the SAME station appeared twice, described two different ways, and
-  /// every station change and every song change cost a ten second stall.
-  ///
-  /// The row that is playing is therefore the same item the session
-  /// publishes. The rest stay as the browse tree builds them — only the
-  /// active one is reconciled, and only it has a track to carry.
-
-  void _publishQueue() {
-    final items = [
-      for (final s in _queueStations)
-        stationMediaItem(s, _queueParentId, details: _podcastDetails(s)),
-    ];
-
-    if (_currentStation != null &&
-        _queueIndex >= 0 &&
-        _queueIndex < items.length) {
-      items[_queueIndex] = _nowItem();
-    }
-
-    // An unchanged queue is not republished. Skipping within a playlist
-    // changes which row is active and nothing else, and handing the car a
-    // fresh list makes it tear down and rebuild the whole now-playing list.
-    //
-    // Compared field by field, NOT with listEquals: MediaItem's == is id
-    // only (audio_service.dart:667), so a changed artist or artwork — the
-    // very thing this republishes for — would compare equal.
-
-    if (_queueSignature(items) == _queueSignature(queue.value)) return;
-
-    queue.add(items);
-  }
-
-  static String _queueSignature(List<MediaItem> items) => items
-      .map((i) => '${i.id}\u0000${i.artist}\u0000${i.artUri}')
-      .join('\u0001');
-
   /// Start (or restart) reading the song on air for [station].
   ///
   /// Only runs where the player itself reports nothing — GNU/Linux and
@@ -732,23 +695,6 @@ class RadioAudioHandler extends BaseAudioHandler {
     );
   }
 
-  /// Tidy an ICY title, mapping anything useless to null.
-  ///
-  /// Stations pad titles with whitespace, and a good number send the station
-  /// name or a placeholder when nothing is playing. Echoing the station name
-  /// back under itself looks broken, so that case falls through to the
-  /// station details instead.
-
-  String? _cleanTrack(String? title) {
-    final t = title?.trim();
-    if (t == null || t.isEmpty) return null;
-    if (t.toLowerCase() == _currentStation?.name.trim().toLowerCase()) {
-      return null;
-    }
-
-    return t;
-  }
-
   /// Next and Previous: through the station queue, a podcast included.
   ///
   /// 20261023 gjw While a cast played they used to walk its episodes, and
@@ -762,40 +708,6 @@ class RadioAudioHandler extends BaseAudioHandler {
   @override
   Future<void> skipToPrevious() => _skipBy(-1);
 
-  /// Move [delta] stations through the current queue, wrapping at the ends.
-  ///
-  /// Wrapping matters in the car: a driver pressing Next on the last station
-  /// should land back at the first rather than have nothing happen.
-
-  ///
-  /// 20261023 gjw A podcast with no episode left to hear is PASSED OVER, as
-  /// [_advanceFromPodcast] passes it. Next used to stop at it with nothing
-  /// to say, and in the car that looked like the button had broken. Only
-  /// that is passed over: a station that will not connect still reports
-  /// its error, since the driver should hear that it is gone.
-
-  Future<void> _skipBy(int delta) async {
-    if (_queueStations.length < 2 || _queueIndex < 0) return;
-
-    final queue = _queueStations;
-    final from = _queueIndex;
-    final n = queue.length;
-
-    for (var step = 1; step < n; step++) {
-      try {
-        await playStation(
-          queue[(from + delta * step + n * step) % n],
-          queue: queue,
-          parentId: _queueParentId,
-        );
-
-        return;
-      } on NothingToPlay catch (e) {
-        debugPrint('[RadioAudioHandler] passing over ${e.podcast}');
-      }
-    }
-  }
-
   @override
   Future<void> playFromMediaId(
     String mediaId, [
@@ -803,6 +715,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   ]) async {
     final parts = splitStationMediaId(mediaId);
     if (parts == null) return;
+    await _libraryReady();
 
     final station = _stations.where((s) => s.id == parts.stationId).firstOrNull;
     if (station == null) return;
@@ -826,12 +739,19 @@ class RadioAudioHandler extends BaseAudioHandler {
   Future<List<MediaItem>> getChildren(
     String parentMediaId, [
     Map<String, dynamic>? options,
-  ]) async => browseChildren(
-    parentMediaId,
-    _stations,
-    _playlists,
-    detailsOf: _podcastDetails,
-  );
+  ]) async {
+    await _libraryReady();
+
+    return markOnAir(
+      browseChildren(
+        parentMediaId,
+        _stations,
+        _playlists,
+        detailsOf: _podcastDetails,
+      ),
+      _onAirId,
+    );
+  }
 
   @override
   ValueStream<Map<String, dynamic>> subscribeToChildren(String parentMediaId) =>
@@ -848,6 +768,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   Future<MediaItem?> getMediaItem(String mediaId) async {
     final parts = splitStationMediaId(mediaId);
     if (parts == null) return null;
+    await _libraryReady();
     final station = _stations.where((s) => s.id == parts.stationId).firstOrNull;
 
     return station == null
@@ -872,6 +793,7 @@ class RadioAudioHandler extends BaseAudioHandler {
   /// is nullable, letting playingStream call this too.
 
   void _broadcastState(PlaybackEvent? event) {
+    _markOnAir();
     final playing = _player.playing;
     if (_currentCast != null) return _broadcastCastState(playing);
 

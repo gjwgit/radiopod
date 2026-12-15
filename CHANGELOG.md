@@ -20,8 +20,36 @@ then please show some ❤️ and tap on the star at
 This app is implemented by [Graham
 Williams](https://togaware.com/Graham.Williams.html).
 
+## 2.5 Material UI
+
++ Subscribe keeps its search and lists the station on air [2.5.12 20261215 gjw]
++ ABC Radio National is the first starter station [2.5.11 20261215 gjw]
++ README: log in from the Profile menu at the top right [2.5.10 20261213 gjw]
++ Drop the XWayland workaround, fixed in Flutter 3.50.3 [2.5.9 20261213 gjw]
++ Radio | Podcast toggle on the Stations page [2.5.8 20261210 gjw]
++ Edge-to-edge display on every Android version [2.5.7 20261124 gjw]
++ Car marks the station on air in its lists [2.5.6 20261123 gjw]
++ Deleting a station on air removes it for good [2.5.5 20261123 gjw]
++ Scroll to the current station on PLAY [2.5.4 20261123 gjw]
++ Bug fix: Episode progress syncing between devices [2.5.3 20261123 gjw]
++ Retain current stations in view [2.5.2 20261123 gjw]
++ Android toolchain for Flutter 3.50, newer preferences [2.5.1 20261121 gjw]
++ Move to material_ui with solidui 2.0.0 [2.5.0 20261121 gjw]
+
+## 2.4 Refresh Android release
+
++ Builds again, on flutter/material until solidui moves [2.4.7 20261121 gjw]
++ Desktop window fills on scaled Wayland, Flutter 3.50 [2.4.6 20261120 gjw]
++ Car station list no longer empty at connect [2.4.5 20261119 gjw]
++ Swipe right for a station's playlists [2.4.4 20261116 gjw]
++ Narrower error and expired Pod login popups [2.4.3 20261115 gjw]
++ Earbuds put in their case leave a Play button, not Stop [2.4.2 20261112 gjw]
++ Sleep timer restarts in full after a stop or pause [2.4.1 20261112 gjw]
++ Prepare next android release. [2.4.0 20261106 gjw]
+
 ## 2.3 Migrate to using copier for templates
 
++ Updated templates and documentation. [2.3.3 20261106 gjw]
 + Earbuds put away after sleep stay silent [2.3.2 20261031 gjw]
 + Install Guide store links, no aab or ipa downloads [2.3.1 20261031 gjw]
 + Using copier [2.3.0 20261030 gjw]

@@ -1,7 +1,7 @@
 name: radiopod
 description: "Radio Pod - Internet Radio with Secure and Private Storage"
 publish_to: 'none'
-version: 2.3.2+95
+version: 2.5.12+117
 
 environment:
   sdk: ^3.13.4
@@ -46,7 +46,8 @@ dependencies:
   file_picker: ^13.3.0
   gap: ^3.0.1
   http: ^1.6.0
-  markdown_tooltip: ^0.0.10
+  markdown_tooltip: ^1.0.0
+  material_ui: ^1.11.0
 
   # 20260929 gjw Declared directly, though solidpod already pulls it in, so
   # OidcEventLog can subscribe to OidcPlatform.nativeBrowserEvents(). That is
@@ -74,8 +75,8 @@ dependencies:
 
   rxdart: ^0.28.0
   shared_preferences: ^2.5.5
-  solidpod: ^1.1.2
-  solidui: ^1.5.15
+  solidpod: ^2.0.0
+  solidui: ^2.1.1
 
   # 20260925 gjw Declared directly, though solidui already pulls it in, so
   # the station properties dialog can open a station's homepage and hand its
@@ -117,19 +118,6 @@ dev_dependencies:
   # Re-run after changing the icon: dart run flutter_launcher_icons
 
   flutter_launcher_icons: ^0.14.4
-
-# 20261018 gjw HOLD shared_preferences_android BELOW 2.5.0. That release
-# moved to Pigeon JNI: Dart finds its Java methods BY NAME, and R8 in an
-# Android release build renamed them, as nothing in Java calls them. Every
-# SharedPreferences read then threw NoSuchMethodError
-# (SharedPreferencesApiRegistrar.getAll), so solidui's login check never
-# finished and the app sat on a bare spinner. Debug builds do not shrink, so
-# only an installed release showed it. Came in with a `pub upgrade` in
-# 2.0.13. Lift this once a later release ships keep rules for R8, and check
-# with a release build on a phone.
-
-dependency_overrides:
-  shared_preferences_android: ">=2.4.28 <2.5.0"
 
 flutter:
   assets:

@@ -1,4 +1,4 @@
-/// Three stations to start an empty library with.
+/// Six stations to start an empty library with.
 ///
 // Time-stamp: <Wednesday 2026-10-08 09:00:00 +1100 Graham Williams>
 ///
@@ -45,6 +45,12 @@ import 'package:radiopod/models/station.dart';
 /// no logo, so the stream was taken from the low-voted record and the logo
 /// read off the station's own page.
 ///
+/// 20261215 gjw ABC Radio National was added FIRST, so a first run opens on
+/// spoken word from home. Its popular Radio-Browser entries are HLS, which
+/// rules them out (§7), so the stream is the Icecast one at streamguys, the
+/// same host that rescued ABC News Radio, asked for over https. The logo is
+/// ABC's own, 500 x 500, rather than the 32 pixel favicon the entry carries.
+///
 /// Each stream and each favicon was fetched and checked before being listed.
 /// They will rot eventually, as station URLs do. That is survivable: these
 /// are a starting point the user is free to delete, not a fixed library.
@@ -54,6 +60,18 @@ import 'package:radiopod/models/station.dart';
 /// should both ever reach the same Pod.
 
 const demoStations = <Station>[
+  Station(
+    id: 'demo-abc-radio-national',
+    name: 'ABC Radio National',
+    url: 'https://abc.streamguys1.com/live/rnnsw/icecast.audio',
+    homepage: 'https://www.abc.net.au/listen/radionational',
+    favicon: 'https://live-production.wcms.abc-cdn.net.au/556166359443f9aaa26ce7b905c4a29f',
+    country: 'Australia',
+    language: 'english',
+    codec: 'AAC+',
+    bitrate: 56,
+    tags: ['news', 'talk', 'culture'],
+  ),
   Station(
     id: 'demo-bbc-world-service',
     name: 'BBC World Service',

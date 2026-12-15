@@ -25,7 +25,7 @@
 
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:solidui/solidui.dart' show SolidInviteOthersConfig;
 
@@ -112,7 +112,7 @@ Signing into {appName} will set up your Pod so that playlists can be shared with
 /// Podcast Index and each podcast's own feed. Radio-Browser's terms of use
 /// require it. Bump the version with the app's.
 
-const userAgent = 'RadioPod/2.3.2 (+https://github.com/gjwgit/radiopod)';
+const userAgent = 'RadioPod/2.5.12 (+https://github.com/gjwgit/radiopod)';
 
 /// Notification channel identity for the Android media notification.
 ///

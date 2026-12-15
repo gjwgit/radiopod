@@ -45,6 +45,7 @@ import 'package:radiopod/services/local_store.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/pod_service.dart';
 import 'package:radiopod/services/podcast_feed.dart';
+import 'package:radiopod/services/radio_audio_handler.dart' show QueueAndTrack;
 import 'package:radiopod/services/station_icon_cache.dart';
 import 'package:radiopod/utils/cast_merge.dart';
 import 'package:radiopod/utils/opml.dart';
@@ -192,6 +193,11 @@ class AppProvider extends ChangeNotifier {
   /// When the casts were last brought in from the Pod; see [syncCasts].
 
   DateTime? _castsSyncedAt;
+
+  /// The read-merge-write of `casts.ttl` under way, so two never overlap;
+  /// see `_reconcileCasts`.
+
+  Future<String?>? _castPodRun;
 
   /// The refresh of every podcast under way, if one is. See
   /// [PodcastLibrary.refreshAllPodcasts].
@@ -372,8 +378,13 @@ class AppProvider extends ChangeNotifier {
   }
 
   /// Delete a station and remove it from every playlist that referenced it.
+  ///
+  /// 20261123 gjw The station on air is stopped first and forgotten by the
+  /// player: playing on, it had no row to stop it from, Play brought it
+  /// back, and Next and Previous still walked a queue that held it.
 
-  Future<String?> deleteStation(String id) {
+  Future<String?> deleteStation(String id) async {
+    if (!_testMode) await Player.handler.forgetStation(id);
     _stations = _stations.where((s) => s.id != id).toList();
     _playlists = [
       for (final p in _playlists)

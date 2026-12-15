@@ -25,9 +25,8 @@
 
 library;
 
-import 'package:flutter/material.dart';
-
 import 'package:gap/gap.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// An empty state that says what to do next rather than just that the list is
 /// empty. The two routes into a library are Search and an imported playlist
@@ -61,8 +60,9 @@ class StationEmptyState extends StatelessWidget {
             const Gap(8),
             Text(
               filtered
-                  ? 'No saved station matches what you typed. Clear the '
-                        'filter to see your whole library.'
+                  ? 'No saved station matches the filter. Clear what you '
+                        'typed, and turn both Radio and Podcast on, to see '
+                        'your whole library.'
                   : 'Use the Subscribe button 🔍 to find stations in the '
                         'Radio-Browser database and podcasts in the Podcast '
                         'Index, or the Import/Export '
