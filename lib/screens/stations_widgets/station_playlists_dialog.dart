@@ -75,9 +75,15 @@ class StationPlaylistsDialog extends StatelessWidget {
                       CheckboxListTile(
                         title: Text(p.name),
                         value: p.stationIds.contains(station.id),
-                        onChanged: (on) => on ?? false
-                            ? provider.addToPlaylist(p.id, station.id)
-                            : provider.removeFromPlaylist(p.id, station.id),
+                        // Disabled for a shared playlist, the owner's.
+                        onChanged: p.isShared
+                            ? null
+                            : (on) => on ?? false
+                                  ? provider.addToPlaylist(p.id, station.id)
+                                  : provider.removeFromPlaylist(
+                                      p.id,
+                                      station.id,
+                                    ),
                       ),
                   ],
                 ),

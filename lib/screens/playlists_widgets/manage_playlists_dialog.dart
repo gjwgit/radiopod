@@ -322,9 +322,12 @@ class _ManagePlaylistsDialogState extends State<ManagePlaylistsDialog> {
           child: Checkbox(
             value: p.stationIds.contains(s.id),
             semanticLabel: '${s.name} in ${p.name}',
-            onChanged: (on) => on ?? false
-                ? provider.addToPlaylist(p.id, s.id)
-                : provider.removeFromPlaylist(p.id, s.id),
+            // Disabled for a shared playlist: its stations are the owner's.
+            onChanged: p.isShared
+                ? null
+                : (on) => on ?? false
+                      ? provider.addToPlaylist(p.id, s.id)
+                      : provider.removeFromPlaylist(p.id, s.id),
           ),
         ),
     ],
