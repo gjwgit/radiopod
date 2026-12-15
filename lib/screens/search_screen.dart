@@ -32,6 +32,7 @@ import 'package:radiopod/models/station.dart';
 import 'package:radiopod/screens/search_widgets/search_controls.dart';
 import 'package:radiopod/screens/search_widgets/search_intro.dart';
 import 'package:radiopod/screens/search_widgets/search_result_actions.dart';
+import 'package:radiopod/screens/search_widgets/search_session.dart';
 import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/podcast_index.dart';
@@ -58,13 +59,13 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final _query = TextEditingController();
+  final _query = TextEditingController(text: SearchSession.query);
 
   SearchKind _kind = SearchKind.radio;
   SearchField _field = SearchField.name;
-  List<Station> _results = [];
+  List<Station> _results = SearchSession.results;
   bool _searching = false;
-  bool _searched = false;
+  bool _searched = SearchSession.searched;
 
   @override
   void initState() {
@@ -97,6 +98,12 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   void dispose() {
+    // A search still running is dropped, so it is not kept as having found
+    // nothing.
+
+    SearchSession.query = _query.text;
+    SearchSession.results = _results;
+    SearchSession.searched = _searched && !_searching;
     _query.dispose();
     super.dispose();
   }
@@ -116,7 +123,11 @@ class _SearchScreenState extends State<SearchScreen> {
             onField: _setField,
             onSearch: _search,
             trailing: NowPlayingStopButton(
-              stations: [..._results, ...context.watch<AppProvider>().stations],
+              stations: [
+                ?SearchSession.previewed,
+                ..._results,
+                ...context.watch<AppProvider>().stations,
+              ],
             ),
           ),
         ),
@@ -126,6 +137,30 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _body() {
+    final provider = context.watch<AppProvider>();
+
+    return NowPlayingBuilder(
+      builder: (context, now) {
+        final content = _content(provider, now);
+        final pinned = pinnedPreview(
+          SearchSession.previewed,
+          _searching ? const [] : _results,
+          now,
+        );
+        if (pinned == null) return content;
+
+        return Column(
+          children: [
+            _tile(provider, now, pinned),
+            const Divider(height: 1),
+            Expanded(child: content),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _content(AppProvider provider, NowPlaying now) {
     if (_searching) return const Center(child: CircularProgressIndicator());
     if (!_searched) return const SearchIntro();
     if (_results.isEmpty && _kind == SearchKind.podcast) {
@@ -145,35 +180,30 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    final provider = context.watch<AppProvider>();
+    return ListView.builder(
+      itemCount: _results.length,
+      itemBuilder: (context, i) => _tile(provider, now, _results[i]),
+    );
+  }
 
-    return NowPlayingBuilder(
-      builder: (context, now) => ListView.builder(
-        itemCount: _results.length,
-        itemBuilder: (context, i) {
-          final station = _results[i];
-          final saved = provider.isSaved(station.url);
-
-          return StationTile(
-            station: station,
-            keepLogo: false,
-            current: now.isCurrent(station.id),
-            playing: now.playing,
-            connecting: now.connecting,
-            loading: now.loading,
-            paused: now.paused,
-            failed: now.failed,
-            track: now.track,
-            onTap: () => now.isCurrent(station.id)
-                ? (now.playing ? Player.handler.stop() : Player.handler.play())
-                : _preview(station),
-            trailing: SearchResultActions(
-              station: station,
-              saved: saved,
-              onSave: () => _save(provider, station),
-            ),
-          );
-        },
+  Widget _tile(AppProvider provider, NowPlaying now, Station station) {
+    return StationTile(
+      station: station,
+      keepLogo: false,
+      current: now.isCurrent(station.id),
+      playing: now.playing,
+      connecting: now.connecting,
+      loading: now.loading,
+      paused: now.paused,
+      failed: now.failed,
+      track: now.track,
+      onTap: () => now.isCurrent(station.id)
+          ? (now.playing ? Player.handler.stop() : Player.handler.play())
+          : _preview(station),
+      trailing: SearchResultActions(
+        station: station,
+        saved: provider.isSaved(station.url),
+        onSave: () => _save(provider, station),
       ),
     );
   }
@@ -241,6 +271,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _preview(Station station) async {
     final provider = context.read<AppProvider>();
+    SearchSession.previewed = station;
     try {
       if (station.isPodcast) {
         await provider.previewPodcast(station);
