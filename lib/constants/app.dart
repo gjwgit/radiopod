@@ -26,7 +26,6 @@
 library;
 
 import 'package:material_ui/material_ui.dart';
-
 import 'package:solidui/solidui.dart' show SolidInviteOthersConfig;
 
 /// Application name displayed in the UI.

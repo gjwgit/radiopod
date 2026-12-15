@@ -21,7 +21,11 @@ const _brisbane = Station(
   name: 'ABC Radio Brisbane',
   url: 'https://x.example/brisbane',
 );
-const _other = Station(id: 'rb-other', name: 'Other', url: 'https://x/o');
+const _other = Station(
+  id: 'rb-other',
+  name: 'Other',
+  url: 'https://x.example/other',
+);
 
 void main() {
   test('pinned while it plays and the results do not show it', () {
