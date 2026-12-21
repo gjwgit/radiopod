@@ -51,6 +51,14 @@ class SpeechModel {
 
   final int bytes;
 
+  /// The SHA-256 of each file, by name, checked after download.
+  ///
+  /// The files are handed straight to native code, so a corrupted, replaced
+  /// or tampered copy must never be loaded. A file whose hash does not match
+  /// is discarded and the download fails.
+
+  final Map<String, String> sha256;
+
   const SpeechModel({
     required this.id,
     required this.language,
@@ -60,6 +68,7 @@ class SpeechModel {
     required this.joiner,
     this.tokens = 'tokens.txt',
     required this.bytes,
+    required this.sha256,
   });
 
   List<String> get files => [encoder, decoder, joiner, tokens];
@@ -81,17 +90,31 @@ class SpeechModel {
 /// downloads in under a minute on a reasonable connection. The encoder and
 /// joiner are the int8 builds; the decoder is left at full precision, as the
 /// sherpa-onnx examples for this model do, since it is only 2 MB anyway.
+///
+/// 20261221 gjw Pinned to a commit rather than `main`, so the files fetched
+/// are always the ones the hashes below were taken from.
 
 const englishSpeechModel = SpeechModel(
   id: 'zipformer-en-20m-2023-02-17',
   language: 'English',
   baseUrl:
       'https://huggingface.co/csukuangfj/'
-      'sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/main/',
+      'sherpa-onnx-streaming-zipformer-en-20M-2023-02-17/resolve/'
+      'd42f2d9f7ca24806fb667456a18a9f1b60f70d16/',
   encoder: 'encoder-epoch-99-avg-1.int8.onnx',
   decoder: 'decoder-epoch-99-avg-1.onnx',
   joiner: 'joiner-epoch-99-avg-1.int8.onnx',
   bytes: 42845182 + 2092272 + 259572 + 5048,
+  sha256: {
+    'encoder-epoch-99-avg-1.int8.onnx':
+        '3810755ce7c3ab26b42a8bcf39d191308fa27fb0f53358823ba46141d03b7eb3',
+    'decoder-epoch-99-avg-1.onnx':
+        '45a7f940ecfb53d89fa270ad11b88b961e53a317203eb24b1c8e95ed208b0f30',
+    'joiner-epoch-99-avg-1.int8.onnx':
+        'e085d73b593cf9b0707f370dbd656d58327d3fe36d80d849202ef81df02cb01e',
+    'tokens.txt':
+        '49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb',
+  },
 );
 
 /// For Chinese stations: the small bilingual Mandarin and English zipformer.
@@ -120,6 +143,16 @@ const bilingualSpeechModel = SpeechModel(
   decoder: 'decoder-epoch-99-avg-1.onnx',
   joiner: 'joiner-epoch-99-avg-1.int8.onnx',
   bytes: 42980793 + 13877276 + 3228485 + 56317,
+  sha256: {
+    'encoder-epoch-99-avg-1.int8.onnx':
+        'db6f51551762e40e549166fe041ea3e45464370b595e9ad23f06478ec3794fbb',
+    'decoder-epoch-99-avg-1.onnx':
+        '89be509a83175261695bdef5fd1c7b9ab1129a663d1284e7ba9f8507b21e0906',
+    'joiner-epoch-99-avg-1.int8.onnx':
+        'bdda356d6f9b8c2d7cee9ee0e26075fa537490f7fd06520be408d287073667b9',
+    'tokens.txt':
+        'a8e0e4ec53810e433789b54a5c0134a7eaa2ffca595a6334d54c00da858841d3',
+  },
 );
 
 /// Every model captions can use, for the settings screen.

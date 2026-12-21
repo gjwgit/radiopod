@@ -88,4 +88,14 @@ void main() {
     }
     expect(bilingualSpeechModel.sizeLabel, '60 MB');
   });
+
+  test('every file of every model has a SHA-256 to check it against', () {
+    final hex = RegExp(r'^[0-9a-f]{64}$');
+    for (final m in speechModels) {
+      expect(m.sha256.keys.toSet(), m.files.toSet());
+      for (final h in m.sha256.values) {
+        expect(h, matches(hex));
+      }
+    }
+  });
 }

@@ -29,6 +29,7 @@ import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:radio_pcm/radio_pcm.dart';
@@ -64,8 +65,9 @@ class SpeechModelStore {
   /// Fetch every file of [model], reporting overall progress from 0 to 1.
   ///
   /// Each file is written to a `.part` name and renamed once its length
-  /// matches what the server promised, so a dropped connection leaves nothing
-  /// that looks usable. [cancelled] is polled between chunks.
+  /// matches what the server promised and its SHA-256 matches
+  /// [SpeechModel.sha256], so a dropped connection or a substituted file
+  /// leaves nothing that looks usable. [cancelled] is polled between chunks.
 
   static Future<void> download(
     SpeechModel model, {
@@ -106,6 +108,17 @@ class SpeechModelStore {
         final expected = response.contentLength;
         if (expected != null && expected != written) {
           throw const HttpException('The model download was cut short.');
+        }
+
+        // 20261221 gjw The model is loaded by native code, so check it is
+        // exactly the file expected before it is given its real name.
+
+        final digest = await crypto.sha256.bind(part.openRead()).first;
+        if ('$digest' != model.sha256[name]) {
+          await part.delete();
+          throw HttpException(
+            'The model file $name failed its integrity check.',
+          );
         }
         await part.rename('${dir.path}/$name');
       }
