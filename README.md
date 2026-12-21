@@ -1,6 +1,6 @@
 # RadioPod
 
-> Privacy-First Internet Radio and Podcast Player
+> Privacy-First Internet Radio Pod and Podcast Player from Togaware
 
 [![Flutter](https://img.shields.io/badge/Flutter-%2302569B.svg?style=for-the-badge&logo=Flutter&logoColor=white)](https://flutter.dev)
 [![Dart](https://img.shields.io/badge/dart-%230175C2.svg?style=for-the-badge&logo=dart&logoColor=white)](https://dart.dev)
@@ -12,15 +12,12 @@
 [![Github Last Updated](https://img.shields.io/github/last-commit/gjwgit/radiopod?label=last%20updated)](https://github.com/gjwgit/radiopod/commits/dev/)
 [![GitHub Issues](https://img.shields.io/github/issues/gjwgit/radiopod)](https://github.com/gjwgit/radiopod/issues)
 
-Privacy-first: if you decide to move your app data to the cloud to
-share it across all your devices then your data is encrypted for
-secure and private storage in your Pod on a Solid server of your
-choice. You choose, not us.
+Your data. Your privacy. Your choice to share.
 
 [RadioPod](https://gjwgit.github.io/radiopod/) plays internet radio
 and podcasts.  It is a simple privacy-first alternative to the many
-internet radio and podcast apps available. Find stations in the
-community-run [Radio-Browser](https://www.radio-browser.info)
+internet radio and podcast apps available. You can find stations in
+the community-run [Radio-Browser](https://www.radio-browser.info)
 database, follow podcasts from the open [Podcast
 Index](https://podcastindex.org), group them into playlists, and
 listen on your computer, on your phone, or in the car through Apple
@@ -38,17 +35,23 @@ Playlists can be imported and exported using the M3U or PLS open
 formats that every other radio player reads and writes, and podcasts
 using OPML, which every podcast app reads and writes.
 
+Privacy-first: if you decide to move your app data to the cloud to
+share it across all your devices or to share it with other users of
+your choosing then your data is encrypted for secure and private
+storage in your Pod on a Solid server of your choice. You choose, not
+us.
+
 Solid Pods are a new approach to handling your personal data on the
 World Wide Web and is the latest innovation from the inventor of the
 WWW, Sir Tim Berners-Lee. Obtain a Pod for yourself on any Solid
 server and link it to your app. **You do not need a Solid Pod to use
 this app in local-only mode.** If you would like to register for a new
 Pod on a Solid server, choose a server and tap the **Register** button
-on the **Login** screen (tap Not Logged In in the footer or in the top
-left menu drawer). You will be prompted for an email address
-(username), a password, and a pod name. On logging in to your Pod for
-the first time you will be asked for a security key to protect your
-data on the server.
+on the **Login** screen (choose **Login** from the Profile menu, the
+person icon at the top right). You will be prompted for an email address
+(username), a password, and a pod name. On logging in to your Pod from
+your app for the first time you will be asked for a security key to
+protect your data on the server.
 
 The app is supported by [Togaware](https://togaware.com) and
 implemented by [Graham
@@ -65,9 +68,12 @@ many more apps using the Solid ecosystem.
 
 ## Installation
 
-You can install the released version of the app from different
-repositories including:
+You can run the app inside your browser at
+[solidcommunity.au](https://radiopod.solidcommunity.au) to give it a
+quick try and then you can install the app from different repositories
+including:
 
++ Android [Play Store](https://play.google.com/store/apps/details?id=com.togaware.radiopod);
 + Linux [Snap Store](https://snapcraft.io/radiopod).
 
 See the [Install
@@ -128,11 +134,18 @@ login timestamp and other standard server logging of meta data.
 + Your stations and playlists are **encrypted before they leave your
   device** and written to your own Solid Pod. The server holding them,
   and its administrators, cannot read your stations and playlists.
-+ The **only third parties contacted are Radio-Browser and Podcast
-  Index**, and only when you search in **Subscribe**, add a
-  station by hand, or refresh a station's details. Podcast Index is
-  asked only when you search for a podcast; it is sent your search
-  text and the app name, and the code is in
++ **Sharing a playlist** is a choice made from the playlist's menu.
+  RadioPod writes an encrypted copy of that one playlist, its name and
+  stations, to your Pod and grants the person you name access to it;
+  nothing else on your Pod is shared. A playlist shared **with** you is
+  read from its owner's Pod each time your library loads, so the
+  owner's Solid server sees that request. No one else's Pod is
+  contacted until a playlist has been shared with you.
++ Beyond Solid servers, the **only third parties contacted are
+  Radio-Browser and Podcast Index**, and only when you search in
+  **Subscribe**, add a station by hand, or refresh a station's
+  details. Podcast Index is asked only when you search for a podcast;
+  it is sent your search text and the app name, and the code is in
   `lib/services/podcast_index.dart`. For Radio-Browser: It is sent
   your search text, the stream address you typed, or the station's
   Radio-Browser id, and the app name and versions (e.g., RadioPod

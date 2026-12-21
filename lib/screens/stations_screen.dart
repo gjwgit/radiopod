@@ -25,18 +25,21 @@
 
 library;
 
-import 'package:flutter/material.dart';
-
 import 'package:markdown_tooltip/markdown_tooltip.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/screens/podcast_screen.dart';
+import 'package:radiopod/screens/stations_widgets/kind_toggle.dart';
+import 'package:radiopod/screens/stations_widgets/on_air_follower.dart';
 import 'package:radiopod/screens/stations_widgets/station_empty_state.dart';
+import 'package:radiopod/screens/stations_widgets/station_playlists_dialog.dart';
 import 'package:radiopod/screens/stations_widgets/station_properties_dialog.dart';
 import 'package:radiopod/screens/stations_widgets/station_pull_refresh.dart';
 import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/player.dart';
+import 'package:radiopod/services/view_prefs.dart';
 import 'package:radiopod/utils/station_filter.dart';
 import 'package:radiopod/widgets/app_snack_bar.dart';
 import 'package:radiopod/widgets/cast_controls.dart';
@@ -67,10 +70,36 @@ class StationsScreen extends StatefulWidget {
 
 class _StationsScreenState extends State<StationsScreen> {
   final _filter = TextEditingController();
+  final _follower = OnAirFollower();
+
+  /// The kinds the Radio | Podcast toggle shows, remembered on the device.
+
+  Set<LibraryKind> _kinds = LibraryKind.values.toSet();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadKinds();
+  }
+
+  Future<void> _loadKinds() async {
+    final stored = await ViewPrefs.getString(
+      ViewPrefs.stationsKinds,
+      orElse: '',
+    );
+    if (!mounted) return;
+    setState(() => _kinds = LibraryKind.parse(stored));
+  }
+
+  void _setKinds(Set<LibraryKind> kinds) {
+    setState(() => _kinds = kinds);
+    ViewPrefs.setString(ViewPrefs.stationsKinds, LibraryKind.format(kinds));
+  }
 
   @override
   void dispose() {
     _filter.dispose();
+    _follower.dispose();
     super.dispose();
   }
 
@@ -78,9 +107,12 @@ class _StationsScreenState extends State<StationsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<AppProvider>();
     final query = _filter.text.trim().toLowerCase();
+    final everyKind = _kinds.length == LibraryKind.values.length;
     final visible = [
       for (final s in provider.stations)
-        if (stationMatches(s, provider.castsOf(s.id), query)) s,
+        if (kindShown(s, _kinds) &&
+            stationMatches(s, provider.castsOf(s.id), query))
+          s,
     ];
 
     return StartupOverlay(
@@ -88,7 +120,11 @@ class _StationsScreenState extends State<StationsScreen> {
       child: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: KindToggle(shown: _kinds, onChanged: _setKinds),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: Row(
               children: [
                 // 20261016 gjw While something plays, the empty box says
@@ -161,10 +197,18 @@ class _StationsScreenState extends State<StationsScreen> {
                         : visible.isEmpty
                         ? PullableFill(
                             child: StationEmptyState(
-                              filtered: query.isNotEmpty,
+                              filtered: query.isNotEmpty || !everyKind,
                             ),
                           )
-                        : _list(provider, visible, reorderable: query.isEmpty),
+                        : _list(
+                            provider,
+                            visible,
+                            query: query,
+                            // A position among only the radio stations, or
+                            // only the podcasts, says nothing about where a
+                            // row sits among the hidden kind; see [_list].
+                            reorderable: query.isEmpty && everyKind,
+                          ),
                   ),
           ),
         ],
@@ -182,14 +226,25 @@ class _StationsScreenState extends State<StationsScreen> {
   /// station in the gap. Rather than guess and silently scramble the order,
   /// the handles simply are not there while filtering, and the Stations menu
   /// tooltip says so.
+  ///
+  /// 20261123 gjw The row on air is kept in view; see [OnAirFollower].
 
   Widget _list(
     AppProvider provider,
     List<Station> visible, {
+    required String query,
     required bool reorderable,
   }) {
     return NowPlayingBuilder(
       builder: (context, now) {
+        _follower.follow(
+          stationId: now.stationId,
+          index: visible.indexWhere((s) => now.isCurrent(s.id)),
+          count: visible.length,
+          active: now.playing || now.connecting || now.loading,
+          query: query,
+        );
+
         Widget row(int i) {
           final station = visible[i];
 
@@ -197,12 +252,18 @@ class _StationsScreenState extends State<StationsScreen> {
             key: ValueKey(station.id),
             confirm: () => _askDelete(station),
             onRemove: () => _delete(provider, station),
-            child: _tile(provider, station, visible, now, i, reorderable),
+            onSwipeRight: () => showStationPlaylists(context, station),
+            child: OnAirMarker(
+              follower: _follower,
+              active: now.isCurrent(station.id),
+              child: _tile(provider, station, visible, now, i, reorderable),
+            ),
           );
         }
 
         if (!reorderable) {
           return ListView.builder(
+            controller: _follower.controller,
             physics: pullableScrollPhysics,
             itemCount: visible.length,
             itemBuilder: (context, i) => row(i),
@@ -215,6 +276,7 @@ class _StationsScreenState extends State<StationsScreen> {
           // behaviour: with the default handles a long press anywhere on
           // mobile starts a drag, which fights with tapping to play.
           buildDefaultDragHandles: false,
+          scrollController: _follower.controller,
           physics: pullableScrollPhysics,
           itemCount: visible.length,
           itemBuilder: (context, i) => row(i),

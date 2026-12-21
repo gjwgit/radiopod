@@ -74,5 +74,43 @@ List<Station>? playlistMatches(
   return shown.isEmpty ? null : shown;
 }
 
+/// The two kinds of row in the library, as the home page's Radio | Podcast
+/// toggle names them.
+
+enum LibraryKind {
+  radio,
+  podcast;
+
+  /// The kind [station] is.
+
+  static LibraryKind of(Station station) => station.isPodcast ? podcast : radio;
+
+  /// The kinds stored as [text], a comma-separated list of names, ignoring
+  /// any it does not know. Both kinds when none is left, so a stale or empty
+  /// preference never hides the whole library.
+
+  static Set<LibraryKind> parse(String text) {
+    final kinds = {
+      for (final name in text.split(','))
+        for (final k in values)
+          if (k.name == name.trim()) k,
+    };
+
+    return kinds.isEmpty ? values.toSet() : kinds;
+  }
+
+  /// [kinds] as [parse] reads them.
+
+  static String format(Set<LibraryKind> kinds) => [
+    for (final k in values)
+      if (kinds.contains(k)) k.name,
+  ].join(',');
+}
+
+/// Whether [station] is of a kind in [shown].
+
+bool kindShown(Station station, Set<LibraryKind> shown) =>
+    shown.contains(LibraryKind.of(station));
+
 bool _has(String? text, String query) =>
     text != null && text.toLowerCase().contains(query);
