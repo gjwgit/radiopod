@@ -27,6 +27,7 @@ import 'package:gap/gap.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:radiopod/services/captions/caption_service.dart';
+import 'package:radiopod/services/captions/caption_status.dart';
 import 'package:radiopod/services/captions/speech_model.dart';
 
 /// Says what captions download and where it goes, and offers to remove each

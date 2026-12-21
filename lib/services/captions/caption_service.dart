@@ -33,37 +33,15 @@ import 'package:radio_pcm/radio_pcm.dart';
 import 'package:rxdart/rxdart.dart';
 
 import 'package:radiopod/models/station.dart';
-import 'package:radiopod/services/captions/caption_engine.dart'
-    if (dart.library.js_interop) 'package:radiopod/services/captions/caption_engine_web.dart';
+import 'package:radiopod/services/captions/caption_status.dart';
 import 'package:radiopod/services/captions/caption_text.dart';
+import 'package:radiopod/services/captions/recognised_text.dart';
+import 'package:radiopod/services/captions/recogniser.dart'
+    if (dart.library.js_interop) 'package:radiopod/services/captions/recogniser_web.dart';
 import 'package:radiopod/services/captions/speech_model.dart';
+import 'package:radiopod/services/captions/speech_model_store.dart'
+    if (dart.library.js_interop) 'package:radiopod/services/captions/speech_model_store_web.dart';
 import 'package:radiopod/services/player.dart';
-
-/// What captions are doing, for the panel to say.
-
-enum CaptionStatus {
-  /// Switched off.
-  off,
-
-  /// The station on air needs a model that is not downloaded yet, and the
-  /// listener has not yet agreed to fetch it.
-  needsModel,
-
-  /// Fetching the speech model, the first time captions are used.
-  downloading,
-
-  /// Loading the model, or connecting to the station.
-  starting,
-
-  /// Audio is arriving and being recognised.
-  listening,
-
-  /// Switched on, but nothing is playing.
-  waiting,
-
-  /// Something went wrong; [CaptionService.message] says what.
-  failed,
-}
 
 /// Turns the station on air into text, on the device, as it is broadcast.
 ///

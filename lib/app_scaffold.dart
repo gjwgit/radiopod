@@ -47,6 +47,7 @@ import 'package:radiopod/services/captions/speech_model.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/station_lookup.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
+import 'package:radiopod/widgets/caption_area.dart';
 import 'package:radiopod/widgets/caption_panel.dart';
 import 'package:radiopod/widgets/copy_to_pod_offer.dart';
 import 'package:radiopod/widgets/error_dialog.dart';

@@ -30,38 +30,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/services/captions/caption_service.dart';
+import 'package:radiopod/services/captions/caption_status.dart';
 import 'package:radiopod/services/captions/speech_model.dart';
 import 'package:radiopod/services/player.dart';
-
-/// Puts the caption panel beneath [child] while captions are on.
-///
-/// BENEATH, NOT OVER. A floating now-playing bar was tried once and hid the
-/// last station in the list; the panel takes its own space instead, and the
-/// list simply gets shorter while it is showing. The child keeps its place
-/// in the tree either way, so switching captions on does not lose the
-/// screen's scroll position.
-
-class CaptionArea extends StatelessWidget {
-  final Widget child;
-
-  const CaptionArea({super.key, required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    final captions = CaptionService.instance;
-    if (!captions.supported) return child;
-
-    return ValueListenableBuilder<bool>(
-      valueListenable: captions.active,
-      builder: (context, on, _) => Column(
-        children: [
-          Expanded(child: child),
-          if (on) const CaptionPanel(),
-        ],
-      ),
-    );
-  }
-}
 
 /// Switch captions on or off, asking first if a model must be downloaded.
 ///

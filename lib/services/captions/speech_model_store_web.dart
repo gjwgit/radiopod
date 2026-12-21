@@ -1,4 +1,4 @@
-/// Caption engine stub, for WEB builds.
+/// SpeechModelStore stub, for WEB builds.
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd
 ///
@@ -23,9 +23,9 @@
 
 library;
 
-import 'dart:typed_data';
-
 import 'package:radiopod/services/captions/speech_model.dart';
+
+/// Captions are not offered on the web, so there is never a model here.
 
 class SpeechModelStore {
   SpeechModelStore._();
@@ -39,26 +39,4 @@ class SpeechModelStore {
   }) => throw UnsupportedError('Captions are not available on the web.');
 
   static Future<void> delete(SpeechModel model) async {}
-}
-
-class RecognisedText {
-  final String text;
-  final bool isFinal;
-
-  const RecognisedText(this.text, {required this.isFinal});
-}
-
-class Recogniser {
-  Recogniser._();
-
-  Stream<RecognisedText> get results => const Stream.empty();
-
-  static Future<Recogniser> start(SpeechModel model) =>
-      throw UnsupportedError('Captions are not available on the web.');
-
-  void accept(Float32List samples) {}
-
-  void reset() {}
-
-  void close() {}
 }

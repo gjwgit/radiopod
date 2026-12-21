@@ -1,4 +1,4 @@
-/// Caption engine — the speech model on disk, and the recogniser that runs it.
+/// Recogniser — on-device streaming speech recognition.
 ///
 /// Copyright (C) 2026, Togaware Pty Ltd
 ///
@@ -24,146 +24,16 @@
 library;
 
 import 'dart:async';
-import 'dart:io';
 import 'dart:isolate';
 
 import 'package:flutter/foundation.dart';
 
-import 'package:crypto/crypto.dart' as crypto;
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
 import 'package:radio_pcm/radio_pcm.dart';
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import 'package:radiopod/services/captions/recognised_text.dart';
 import 'package:radiopod/services/captions/speech_model.dart';
-
-/// Where a downloaded model lives, and the download itself.
-///
-/// Models go in Application Support rather than Caches, so iOS does not
-/// quietly delete them under storage pressure and leave captions asking for
-/// a download again. They are excluded from the device backup instead: they
-/// can always be fetched again, and 45 MB of someone's iCloud is not ours to
-/// spend.
-
-class SpeechModelStore {
-  SpeechModelStore._();
-
-  /// Written last, so a download that was interrupted is never mistaken for
-  /// a complete one.
-
-  static const _marker = '.complete';
-
-  static Future<Directory> _dir(SpeechModel model) async {
-    final support = await getApplicationSupportDirectory();
-
-    return Directory('${support.path}/speech_models/${model.id}');
-  }
-
-  static Future<bool> isInstalled(SpeechModel model) async =>
-      File('${(await _dir(model)).path}/$_marker').exists();
-
-  /// Fetch every file of [model], reporting overall progress from 0 to 1.
-  ///
-  /// Each file is written to a `.part` name and renamed once its length
-  /// matches what the server promised and its SHA-256 matches
-  /// [SpeechModel.sha256], so a dropped connection or a substituted file
-  /// leaves nothing that looks usable. [cancelled] is polled between chunks.
-
-  static Future<void> download(
-    SpeechModel model, {
-    required void Function(double progress) onProgress,
-    required bool Function() cancelled,
-  }) async {
-    final dir = await _dir(model);
-    await dir.create(recursive: true);
-
-    final client = http.Client();
-    var received = 0;
-    try {
-      for (final name in model.files) {
-        final response = await client.send(
-          http.Request('GET', model.uriOf(name)),
-        );
-        if (response.statusCode != 200) {
-          throw HttpException(
-            'The model server answered with HTTP ${response.statusCode}.',
-          );
-        }
-
-        final part = File('${dir.path}/$name.part');
-        final sink = part.openWrite();
-        var written = 0;
-        try {
-          await for (final chunk in response.stream) {
-            if (cancelled()) throw const _Cancelled();
-            sink.add(chunk);
-            written += chunk.length;
-            received += chunk.length;
-            onProgress((received / model.bytes).clamp(0, 1).toDouble());
-          }
-        } finally {
-          await sink.close();
-        }
-
-        final expected = response.contentLength;
-        if (expected != null && expected != written) {
-          throw const HttpException('The model download was cut short.');
-        }
-
-        // 20261221 gjw The model is loaded by native code, so check it is
-        // exactly the file expected before it is given its real name.
-
-        final digest = await crypto.sha256.bind(part.openRead()).first;
-        if ('$digest' != model.sha256[name]) {
-          await part.delete();
-          throw HttpException(
-            'The model file $name failed its integrity check.',
-          );
-        }
-        await part.rename('${dir.path}/$name');
-      }
-
-      await File('${dir.path}/$_marker').writeAsString(model.id);
-      await RadioPcm.excludeFromBackup(dir.path);
-    } on _Cancelled {
-      await delete(model);
-    } finally {
-      client.close();
-    }
-  }
-
-  static Future<void> delete(SpeechModel model) async {
-    final dir = await _dir(model);
-    if (await dir.exists()) await dir.delete(recursive: true);
-  }
-
-  static Future<Map<String, String>> _paths(SpeechModel model) async {
-    final d = (await _dir(model)).path;
-
-    return {
-      'encoder': '$d/${model.encoder}',
-      'decoder': '$d/${model.decoder}',
-      'joiner': '$d/${model.joiner}',
-      'tokens': '$d/${model.tokens}',
-    };
-  }
-}
-
-class _Cancelled implements Exception {
-  const _Cancelled();
-}
-
-/// Something the recogniser heard.
-///
-/// A partial result is the utterance so far and will be revised as more
-/// audio arrives; a final one is settled, and the next result starts afresh.
-
-class RecognisedText {
-  final String text;
-  final bool isFinal;
-
-  const RecognisedText(this.text, {required this.isFinal});
-}
+import 'package:radiopod/services/captions/speech_model_store.dart';
 
 /// A streaming recogniser running in its own isolate.
 ///
@@ -185,7 +55,13 @@ class Recogniser {
   Stream<RecognisedText> get results => _results.stream;
 
   static Future<Recogniser> start(SpeechModel model) async {
-    final paths = await SpeechModelStore._paths(model);
+    final d = (await SpeechModelStore.directoryOf(model)).path;
+    final paths = {
+      'encoder': '$d/${model.encoder}',
+      'decoder': '$d/${model.decoder}',
+      'joiner': '$d/${model.joiner}',
+      'tokens': '$d/${model.tokens}',
+    };
     final port = ReceivePort();
     final isolate = await Isolate.spawn(
       _recogniserMain,
