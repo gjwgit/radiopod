@@ -432,7 +432,7 @@ AudioToolbox and so far exists for macOS and iOS alone. Elsewhere the
 | iOS      | Yes in code — not yet tested on a device                 |
 | Android  | No — no decoder; speech libraries left out of the APK    |
 | Linux    | No — no decoder; speech libraries left out of the bundle |
-| Windows  | No — no decoder; speech libraries still bundled          |
+| Windows  | No — no decoder; speech libraries left out of the bundle |
 | Web      | No — a stub stands in for the speech engine              |
 
 Further limits wherever captions run:

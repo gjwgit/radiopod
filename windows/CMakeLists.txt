@@ -81,6 +81,14 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# 20261221 gjw Live captions are iOS and macOS only (packages/radio_pcm has
+# no Windows decoder), so the sherpa-onnx speech recogniser pubspec.yaml
+# pulls in is never loaded here. It is an FFI plugin with no Windows-side
+# code, so nothing tries to load its DLLs. Remove this when captions come to
+# Windows, as for linux/CMakeLists.txt and android/app/build.gradle.kts.
+
+list(FILTER PLUGIN_BUNDLED_LIBRARIES EXCLUDE REGEX "[/\\\\](onnxruntime|sherpa-onnx-[^/\\\\]*)\\.dll$")
+
 if(PLUGIN_BUNDLED_LIBRARIES)
   install(FILES "${PLUGIN_BUNDLED_LIBRARIES}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
