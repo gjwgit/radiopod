@@ -114,6 +114,10 @@ installation instructions for any platform.
   anything from fifteen minutes to two hours in Settings. Only
   playback stops, so a station is one tap away again. Switching
   station keeps the countdown going; Stop resets it.
++ **Live captions** (macOS and iOS only, for now): tap **CC** while an
+  English or Chinese station plays to see what is being said,
+  transcribed on the device. See [Platforms](#platforms) for the
+  limitations.
 + **Dark/Light** modes are supported.
 + Runs on **Android, iOS, GNU/Linux, macOS, Windows and the web**.
 
@@ -169,6 +173,13 @@ login timestamp and other standard server logging of meta data.
   broadcaster sees a connection from your network, as it would from
   any radio player or web browser. RadioPod adds nothing to that
   request.
++ **Live captions**, where offered, are switched on by you. The first
+  time a station needs a speech model RadioPod says how big it is and
+  asks before downloading it, from huggingface.co (English) or
+  dev.empwr.au (Chinese and English). Each file is checked against a
+  fixed SHA-256 before it is used. While captions are on RadioPod
+  opens a second connection to the station. Recognition runs on the
+  device: neither the audio nor the words heard are sent anywhere.
 + There is **no analytics, no crash reporting and no account** beyond
   your Solid Pod.
 
@@ -405,6 +416,37 @@ login is required. There is a button to clear this data whenever you
 like.
 
 ## Platforms
+
+### Platform limitations
+
+**Live captions are available on macOS and iOS only.** Captions need
+the station's audio as raw samples, and the player cannot hand those
+over, so RadioPod decodes the stream itself in its own plugin,
+`packages/radio_pcm`. That decoder is written against Apple's
+AudioToolbox and so far exists for macOS and iOS alone. Elsewhere the
+**CC** button is not shown.
+
+| Platform | Live captions                                            |
+|----------|----------------------------------------------------------|
+| macOS    | Yes — tested                                             |
+| iOS      | Yes in code — not yet tested on a device                 |
+| Android  | No — no decoder; speech libraries left out of the APK    |
+| Linux    | No — no decoder; speech libraries left out of the bundle |
+| Windows  | No — no decoder; speech libraries left out of the bundle |
+| Web      | No — a stub stands in for the speech engine              |
+
+Further limits wherever captions run:
+
++ **Languages**: English, and Chinese with English, chosen from the
+  language Radio-Browser records for the station. A station with no
+  language recorded, such as one added by hand or imported from a
+  playlist file, is not captioned. Podcasts are not captioned.
++ **Formats**: MP3 and AAC streams, progressive or HLS. Ogg, Opus and
+  FLAC streams report that they cannot yet be captioned.
++ **Download**: the first use of each model fetches about 45 MB
+  (English) or 60 MB (Chinese and English), after asking.
++ **Bandwidth**: captions open a second connection to the station, so
+  a station uses roughly twice the data while they are on.
 
 ### Linux
 

@@ -100,6 +100,15 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# 20261221 gjw Live captions are iOS and macOS only (packages/radio_pcm has
+# no Linux decoder), so the sherpa-onnx speech recogniser pubspec.yaml pulls
+# in is never loaded here. Its libraries are some 32 MB of the bundle, and of
+# the deb, snap and flatpak built from it. It is an FFI plugin with no
+# Linux-side code, so nothing tries to load them. Remove this when captions
+# come to Linux, as android/app/build.gradle.kts does for Android.
+
+list(FILTER PLUGIN_BUNDLED_LIBRARIES EXCLUDE REGEX "/lib(onnxruntime|sherpa-onnx-[^/]*)\\.so[^/]*$")
+
 foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
   install(FILES "${bundled_library}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"

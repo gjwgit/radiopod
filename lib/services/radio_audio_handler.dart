@@ -174,6 +174,19 @@ class RadioAudioHandler extends BaseAudioHandler {
   Station? _currentStation;
   String? _currentTrack;
 
+  /// The words being spoken right now, when captions are on.
+  ///
+  /// While set, the caption takes the title of the published media item and
+  /// the station moves down to the album line — see [stationMediaItem].
+
+  String? _currentCaption;
+
+  /// The station on air, for anything that needs more than the media item's
+  /// id — captions need the stream address, to open a connection of their
+  /// own. Null until a station is started.
+
+  final currentStation = BehaviorSubject<Station?>.seeded(null);
+
   /// The cast on air when [_currentStation] is a podcast, else null. Its
   /// listener state is the store's; this copy supplies title and length.
 
@@ -393,6 +406,8 @@ class RadioAudioHandler extends BaseAudioHandler {
 
     _currentStation = station;
     _currentTrack = null;
+    _currentCaption = null;
+    currentStation.add(station);
     _currentCast = cast;
     _castSavedAt = cast?.updatedAt;
     _castEnding = false;
@@ -671,6 +686,30 @@ class RadioAudioHandler extends BaseAudioHandler {
     await super.stop();
   }
 
+  /// Show [caption] in place of the station name, or restore the station
+  /// name when it is null.
+  ///
+  /// Called by CaptionService as the recogniser hears each word. Repeats are
+  /// ignored for the same reason as in [_setTrack].
+
+  void setCaption(String? caption) {
+    // Captions follow a station's stream; a cast never has one to follow.
+
+    if (_currentStation == null || _currentCast != null) return;
+
+    final c = caption?.trim();
+    final next = (c == null || c.isEmpty) ? null : c;
+    if (next == _currentCaption) return;
+
+    _currentCaption = next;
+
+    // The session only, not the queue: a caption changes with every word,
+    // and republishing the queue that often would churn the car's list.
+    // Captions are not offered on Android, the one place the two must agree.
+
+    mediaItem.add(_nowItem());
+  }
+
   /// Start (or restart) reading the song on air for [station].
   ///
   /// Only runs where the player itself reports nothing — GNU/Linux and
@@ -854,8 +893,18 @@ class RadioAudioHandler extends BaseAudioHandler {
 /// The app's own station list is unaffected; it loads logos through
 /// Image.network and still shows them.
 
-MediaItem _sessionItem(Station station, String parentId, {String? track}) {
-  final item = stationMediaItem(station, parentId, track: track);
+MediaItem _sessionItem(
+  Station station,
+  String parentId, {
+  String? track,
+  String? caption,
+}) {
+  final item = stationMediaItem(
+    station,
+    parentId,
+    track: track,
+    caption: caption,
+  );
 
   // 20261006 gjw Nothing more to do about WHICH image: stationMediaItem now
   // picks a chosen icon over the station logo for every surface, so this is
