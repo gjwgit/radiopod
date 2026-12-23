@@ -51,8 +51,11 @@ class SearchIntro extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
 
+    // Scrolls, so a short window shows the text cut off at the bottom rather
+    // than an overflow.
+
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,

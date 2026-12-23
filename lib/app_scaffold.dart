@@ -37,23 +37,16 @@ import 'package:radiopod/screens/playlists_screen.dart';
 import 'package:radiopod/screens/search_screen.dart';
 import 'package:radiopod/screens/settings_screen.dart';
 import 'package:radiopod/screens/stations_screen.dart';
-import 'package:radiopod/screens/stations_widgets/new_station_dialog.dart';
 import 'package:radiopod/screens/transfer_screen.dart';
 import 'package:radiopod/services/app_provider.dart'
     show AppProvider, PodcastLibrary, StartupPhase;
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/pod_login_record.dart';
-import 'package:radiopod/services/station_lookup.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
 import 'package:radiopod/widgets/copy_to_pod_offer.dart';
 import 'package:radiopod/widgets/podcast_refresh_action.dart';
 
 const appScaffold = AppScaffold();
-
-/// Index of the Stations tab in the menu below, which owns the New station
-/// action in the app bar.
-
-const _stationsTab = 0;
 
 class AppScaffold extends StatefulWidget {
   const AppScaffold({super.key});
@@ -63,15 +56,6 @@ class AppScaffold extends StatefulWidget {
 }
 
 class _AppScaffoldState extends State<AppScaffold> {
-  /// Which tab is showing, so an action can belong to one screen.
-  ///
-  /// The app bar is shared by every screen, but New station only makes sense
-  /// on Stations. It was first tried as a floating button on the list
-  /// itself, which sat over the last station — the same overlap that had to
-  /// be undone when the now-playing bar was removed.
-
-  int _tab = _stationsTab;
-
   /// Whole minutes left on the sleep timer, or null when none is set.
   ///
   /// Mirrored into State so the app bar can show it. SleepTimer notifies
@@ -79,30 +63,6 @@ class _AppScaffoldState extends State<AppScaffold> {
   /// minute rather than once a second.
 
   int? _sleepMinutes;
-
-  /// Add a station by hand.
-  ///
-  /// Lives here rather than in StationsScreen because the app bar is built
-  /// here. The dialog constructs the station and this saves it, so the
-  /// dialog needs no provider. The duplicate test is the same stream-URL
-  /// match the library uses everywhere else.
-
-  Future<void> _newStation() async {
-    final provider = context.read<AppProvider>();
-    final station = await showNewStationDialog(
-      context,
-      isDuplicate: provider.isSaved,
-    );
-    if (station == null || !mounted) return;
-
-    await provider.addStation(station);
-    unawaited(fillFromRadioBrowser(provider, station.id));
-    if (!mounted) return;
-    showPositiveSnackBar(
-      context,
-      'Added ${station.name} to the top of your stations.',
-    );
-  }
 
   /// Keeps episode progress moving between devices through the Pod.
   ///
@@ -336,24 +296,6 @@ class _AppScaffoldState extends State<AppScaffold> {
             // registered, so it returns to its place in the user's own
             // ordering instead of jumping to the end when it reappears.
 
-            SolidAppBarAction(
-              id: 'new-station',
-              icon: Icons.add,
-              visible: _tab == _stationsTab,
-              tooltip: '''
-
-              **New station**
-
-              Add a station manually, specifically for a station that
-              Radio-Browser does not list.
-
-              You will give it a name, the stream address, and optionally a
-              logo. It is saved to your library only: nothing is submitted to
-              Radio-Browser or anywhere else.
-
-              ''',
-              onPressed: _newStation,
-            ),
             // 20261006 gjw A PLAIN ON/OFF SWITCH. How long it runs for is
             // a Settings choice made once; deciding to sleep is nightly and
             // costs one tap. The bar can only carry an icon, so the time
@@ -361,7 +303,6 @@ class _AppScaffoldState extends State<AppScaffold> {
             //
             // A timer glyph, not a moon: bedtime_outlined read as the dark
             // mode toggle sitting a few icons away.
-
             SolidAppBarAction(
               id: 'sleep-timer',
               icon: _sleepMinutes == null ? Icons.timer_outlined : Icons.timer,
@@ -391,7 +332,6 @@ class _AppScaffoldState extends State<AppScaffold> {
             ),
           ],
         ),
-        onMenuSelected: (i) => setState(() => _tab = i),
         menu: [
           const SolidMenuItem(
             title: 'Stations',

@@ -1,4 +1,4 @@
-/// Fill in a hand-added station's details from Radio-Browser.
+/// Fill in a station's details from Radio-Browser by its stream address.
 ///
 // Time-stamp: <Wednesday 2026-10-14 10:00:00 +1100 Graham Williams>
 ///
@@ -28,8 +28,8 @@ library;
 import 'package:flutter/foundation.dart';
 
 import 'package:radiopod/models/station.dart';
-import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/radio_browser.dart';
+import 'package:radiopod/utils/stream_url.dart';
 
 /// [current] with the facts from Radio-Browser's record [found] beneath it.
 ///
@@ -48,26 +48,23 @@ Station withRadioBrowserDetails(Station current, Station found) =>
       reconnectOnEnd: current.reconnectOnEnd,
     );
 
-/// Look up the station [id] by its address and save what Radio-Browser
-/// knows about it.
+/// The station for a stream address pasted into Subscribe.
 ///
-/// 20261014 gjw Run AFTER the station is saved, not inside the New station
-/// dialog: the dialog deliberately makes no network round trip, and adding
-/// a station must not wait on, or fail because of, a third party. A miss or
-/// a network failure just leaves the station as it was typed. The station
-/// is read again after the lookup so an edit or delete made meanwhile wins.
+/// 20261223 gjw Replaces the New station dialog. Radio-Browser's record for
+/// the address is used when there is one, keeping the address as pasted, so
+/// the country, codec, bitrate and logo come with it. Otherwise, or when
+/// Radio-Browser cannot be reached, a bare station named after the host: a
+/// pasted stream must not fail to play because a third party did.
 
-Future<void> fillFromRadioBrowser(AppProvider provider, String id) async {
-  final before = provider.stations.where((s) => s.id == id).firstOrNull;
-  if (before == null || before.stationUuid != null) return;
+Future<Station> stationAtUrl(String url) async {
+  final bare = stationFromUrl(url);
 
   try {
-    final found = await RadioBrowser.byUrl(before.url);
-    final current = provider.stations.where((s) => s.id == id).firstOrNull;
-    if (found == null || current == null) return;
-
-    await provider.updateStation(withRadioBrowserDetails(current, found));
+    final found = await RadioBrowser.byUrl(bare.url);
+    if (found != null) return found.copyWith(url: bare.url);
   } catch (e) {
-    debugPrint('[StationLookup] no details for ${before.url}: $e');
+    debugPrint('[StationLookup] no details for ${bare.url}: $e');
   }
+
+  return bare;
 }

@@ -15,7 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/services/station_lookup.dart';
 
-/// As typed into New station, then marked to reconnect.
+/// As saved from a pasted address, then marked to reconnect.
 
 const _typed = Station(
   id: 'local-1',

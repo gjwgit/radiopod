@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.5 Material UI
 
++ Paste a stream URL into Subscribe to add a station [2.5.16 20261223 gjw]
 + Hey Google, play a station, playlist or tag by voice [2.5.15 20261223 gjw]
 + Start into app if no Pod, else Login page if timed out [2.5.14 20261223 gjw]
 + Share a playlist with others on their Pods [2.5.13 20261216 tonypioneer]

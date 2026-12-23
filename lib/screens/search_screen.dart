@@ -37,7 +37,9 @@ import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/podcast_index.dart';
 import 'package:radiopod/services/radio_browser.dart';
+import 'package:radiopod/services/station_lookup.dart';
 import 'package:radiopod/services/view_prefs.dart';
+import 'package:radiopod/utils/stream_url.dart';
 import 'package:radiopod/widgets/app_snack_bar.dart';
 import 'package:radiopod/widgets/error_dialog.dart';
 import 'package:radiopod/widgets/now_playing.dart';
@@ -233,9 +235,13 @@ class _SearchScreenState extends State<SearchScreen> {
       _searched = true;
     });
     try {
+      // A pasted stream address is the station itself, not a search.
+
       final podcasts = _kind == SearchKind.podcast;
       final results = podcasts
           ? await PodcastIndex.search(query)
+          : isPlayableUrl(query)
+          ? [await stationAtUrl(query)]
           : await RadioBrowser.search(query, field: _field);
       if (!mounted) return;
       setState(() => _results = results);

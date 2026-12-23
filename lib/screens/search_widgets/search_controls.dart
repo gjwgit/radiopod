@@ -150,6 +150,9 @@ and either on *Location*. A place of several words needs quotes:
 On *Location* the text without an **@** is the place: a country such as
 `Australia` or a region such as `Victoria`.
 
+Or paste a stream address, starting `http://` or `https://`, for a
+station Radio-Browser may not list. Tap it to listen, then save it.
+
 ''';
 
 const _podcastHelp = '''
