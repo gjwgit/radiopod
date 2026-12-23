@@ -446,6 +446,12 @@ and Previous on the steering wheel move through the list that was
 actually being browsed. Live radio has no timeline, so RadioPod offers
 Stop rather than Pause and no seek controls.
 
+**Voice**: say "Hey Google, play ABC Classic on RadioPod". The words
+are matched to a station's name, then a playlist's (which plays as the
+queue), then a tag such as "jazz". Part of a name will do. "Play
+RadioPod" on its own resumes the station on air, or else plays the
+first of your stations. When nothing matches, the car says so.
+
 ## Apple CarPlay
 
 Apple CarPlay is supported natively from your connected iPhone. To

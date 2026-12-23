@@ -46,6 +46,7 @@ import 'package:radiopod/services/focus_policy.dart';
 import 'package:radiopod/services/geo_block.dart';
 import 'package:radiopod/services/icy_reader.dart';
 import 'package:radiopod/services/stream_end_policy.dart';
+import 'package:radiopod/services/voice_search.dart';
 import 'package:radiopod/utils/cast_merge.dart';
 import 'package:radiopod/utils/platform_io.dart'
     if (dart.library.js_interop) 'package:radiopod/utils/platform_web.dart';
@@ -731,6 +732,60 @@ class RadioAudioHandler extends BaseAudioHandler {
         .toList();
 
     await playStation(station, queue: siblings, parentId: parts.parentId);
+  }
+
+  /// "Hey Google, play ABC Classic on RadioPod", in the car or on the phone.
+  ///
+  /// 20261223 gjw audio_service always offers play-from-search to Android,
+  /// but until now nothing answered it, so a spoken request did nothing.
+  /// The words are matched by [matchVoiceRequest]. Nothing matching is said
+  /// on the car's screen, unless a station is already on air, which carries
+  /// on rather than be stopped for an error.
+
+  @override
+  Future<void> playFromSearch(
+    String query, [
+    Map<String, dynamic>? extras,
+  ]) async {
+    await _libraryReady();
+
+    final match = matchVoiceRequest(
+      query,
+      _stations,
+      _playlists,
+      current: _currentStation,
+    );
+
+    if (match == null) {
+      debugPrint('[RadioAudioHandler] no station matches "$query"');
+      if (_player.playing) return;
+
+      playbackState.add(
+        playbackState.value.copyWith(
+          processingState: AudioProcessingState.error,
+          playing: false,
+          errorCode: 0,
+          errorMessage: _stations.isEmpty
+              ? 'No stations saved yet'
+              : 'No station matching "$query"',
+        ),
+      );
+
+      return;
+    }
+
+    // A failure to connect is already published by playStation, as for a
+    // station tapped in the car, so it is not thrown on to the platform.
+
+    try {
+      await playStation(
+        match.station,
+        queue: match.queue,
+        parentId: match.parentId,
+      );
+    } on Object catch (e) {
+      debugPrint('[RadioAudioHandler] voice request "$query" failed: $e');
+    }
   }
 
   // ── Browsing (Android Auto) ───────────────────────────────────────────────
