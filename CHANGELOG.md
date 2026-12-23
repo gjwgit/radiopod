@@ -22,7 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.5 Material UI
 
-+ Login page at start up once a Pod has been used, else straight in [2.5.14 20261223 gjw]
++ Start into app if no Pod, else Login page if timed out [2.5.14 20261223 gjw]
 + Share a playlist with others on their Pods [2.5.13 20261216 tonypioneer]
 + Subscribe keeps its search and lists the station on air [2.5.12 20261215 gjw]
 + ABC Radio National is the first starter station [2.5.11 20261215 gjw]
