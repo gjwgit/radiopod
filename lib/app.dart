@@ -40,7 +40,13 @@ import 'package:radiopod/widgets/geo_block_listener.dart';
 // data vault on their chosen Solid server.
 
 class App extends StatelessWidget {
-  const App({super.key});
+  const App({super.key, this.skipLogin = true});
+
+  /// Whether to go straight into the app at start-up, rather than show the
+  /// login page. A saved session that can be restored goes straight in
+  /// either way. See PodLoginRecord.
+
+  final bool skipLogin;
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +86,12 @@ class App extends StatelessWidget {
       // 20260921 gjw Login is NOT required to reach the app. Playback of an
       // already-cached station must work in the car without a login prompt,
       // and the library only needs the Pod when it is read or written.
+      //
+      // 20261223 gjw Except once a Pod has been used: a session that cannot
+      // be restored then stops at the login page, whose close button goes
+      // into the app, and playback, without a Pod.
       home: SolidLogin(
-        skipLogin: true,
+        skipLogin: skipLogin,
         appDirectory: appDirectory,
         title: appTitle.replaceAll(' - ', '\n'),
         image: const AssetImage('assets/images/app_image.jpg'),

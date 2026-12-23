@@ -42,10 +42,10 @@ import 'package:radiopod/screens/transfer_screen.dart';
 import 'package:radiopod/services/app_provider.dart'
     show AppProvider, PodcastLibrary, StartupPhase;
 import 'package:radiopod/services/player.dart';
+import 'package:radiopod/services/pod_login_record.dart';
 import 'package:radiopod/services/station_lookup.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
 import 'package:radiopod/widgets/copy_to_pod_offer.dart';
-import 'package:radiopod/widgets/error_dialog.dart';
 import 'package:radiopod/widgets/podcast_refresh_action.dart';
 
 const appScaffold = AppScaffold();
@@ -182,29 +182,17 @@ class _AppScaffoldState extends State<AppScaffold> {
 
       final loggedIn = hasWebId && await isUserLoggedIn();
 
-      if (hasWebId && !loggedIn) {
-        provider.markSessionExpired();
+      // 20261223 gjw No dialog for an expired session any more. Start-up
+      // now stops at the login page instead (see PodLoginRecord), so anyone
+      // here with an expired session has just closed it, and knows.
 
-        if (!mounted) return;
+      if (hasWebId && !loggedIn) provider.markSessionExpired();
 
-        // Worth interrupting for: the app is about to behave differently
-        // from how it was left, and the remedy is a deliberate act.
+      // From now on, start-up shows the login page whenever the saved
+      // session cannot be restored.
 
-        await showErrorDialog(
-          context,
-          title: 'Your Pod session has expired',
-          message:
-              'You are not currently connected to your Solid Pod where your '
-              'station lists are stored for access across your devices and '
-              'for sharing with other users.\n\n'
-              'RadioPod will use the copy of the list of your stations '
-              'held on this device and any updates will not be updated '
-              'to your Pod at this time.\n\n'
-              'Log in again from the profile menu to reconnect to your Pod.',
-        );
-
-        if (!mounted) return;
-      }
+      if (loggedIn) await PodLoginRecord.note();
+      if (!mounted) return;
 
       // 20260922 gjw Tell the provider what we just found out rather than
       // letting it ask solidpod again. `isUserLoggedIn` starts by probing the
