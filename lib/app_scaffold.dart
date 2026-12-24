@@ -114,7 +114,10 @@ class _AppScaffoldState extends State<AppScaffold> {
 
   Future<void> _initKeys() async {
     final provider = context.read<AppProvider>();
-    provider.setStartupPhase(StartupPhase.unlocking);
+    // 20261224 gjw Not yet known whether there is a Pod to unlock, so the
+    // overlay first says only that the data is loading. See below.
+
+    provider.setStartupPhase(StartupPhase.loading);
     try {
       // 20260921 gjw No WebID means the user tapped Continue at the login
       // screen. That is a supported way to run RadioPod, not a failure, so
@@ -152,6 +155,12 @@ class _AppScaffoldState extends State<AppScaffold> {
       // session cannot be restored.
 
       if (loggedIn) await PodLoginRecord.note();
+
+      // 20261224 gjw Only with a Pod login is there a Pod to unlock. Without
+      // one the data comes from this device, and the overlay keeps saying
+      // that it is loading.
+
+      if (loggedIn) provider.setStartupPhase(StartupPhase.unlocking);
       if (!mounted) return;
 
       // 20260922 gjw Tell the provider what we just found out rather than

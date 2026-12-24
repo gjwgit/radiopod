@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.5 Material UI
 
++ Say Unlocking your Pod at start up only with a Pod login [2.5.17 20261224 gjw]
 + Paste a stream URL into Subscribe to add a station [2.5.16 20261223 gjw]
 + Hey Google, play a station, playlist or tag by voice [2.5.15 20261223 gjw]
 + Start into app if no Pod, else Login page if timed out [2.5.14 20261223 gjw]
