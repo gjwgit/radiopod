@@ -37,7 +37,6 @@ import 'package:radiopod/constants/app.dart';
 import 'package:radiopod/services/app_provider.dart';
 import 'package:radiopod/services/oidc_event_log.dart';
 import 'package:radiopod/services/player.dart';
-import 'package:radiopod/services/pod_login_record.dart';
 
 void main() async {
   // 20260921 gjw We want to ensure Flutter bindings are initialised for async
@@ -98,15 +97,11 @@ void main() async {
   // root of the widget tree. AppProvider is provided here so the entire tree
   // (App -> AppScaffold -> screens) can read and watch it.
 
-  // 20261223 gjw Skip the login page only on a device that has never been
-  // logged in to a Pod from RadioPod. See PodLoginRecord.
-
-  final skipLogin = !await PodLoginRecord.seen();
+  // 20261224 gjw solidui 2.3 now keeps the record of a Pod login on this
+  // device and decides from it whether start-up shows the login page, with
+  // skipLogin left unset on SolidLogin.
 
   runApp(
-    ChangeNotifierProvider(
-      create: (_) => AppProvider(),
-      child: App(skipLogin: skipLogin),
-    ),
+    ChangeNotifierProvider(create: (_) => AppProvider(), child: const App()),
   );
 }

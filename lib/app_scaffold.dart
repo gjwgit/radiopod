@@ -41,7 +41,6 @@ import 'package:radiopod/screens/transfer_screen.dart';
 import 'package:radiopod/services/app_provider.dart'
     show AppProvider, PodcastLibrary, StartupPhase;
 import 'package:radiopod/services/player.dart';
-import 'package:radiopod/services/pod_login_record.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
 import 'package:radiopod/widgets/copy_to_pod_offer.dart';
 import 'package:radiopod/widgets/podcast_refresh_action.dart';
@@ -146,15 +145,11 @@ class _AppScaffoldState extends State<AppScaffold> {
       final loggedIn = hasWebId && await isUserLoggedIn();
 
       // 20261223 gjw No dialog for an expired session any more. Start-up
-      // now stops at the login page instead (see PodLoginRecord), so anyone
-      // here with an expired session has just closed it, and knows.
+      // now stops at the login page instead (solidui keeps the record of a
+      // Pod login that decides this), so anyone here with an expired session
+      // has just closed it, and knows.
 
       if (hasWebId && !loggedIn) provider.markSessionExpired();
-
-      // From now on, start-up shows the login page whenever the saved
-      // session cannot be restored.
-
-      if (loggedIn) await PodLoginRecord.note();
 
       // 20261224 gjw Only with a Pod login is there a Pod to unlock. Without
       // one the data comes from this device, and the overlay keeps saying

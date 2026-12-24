@@ -40,13 +40,7 @@ import 'package:radiopod/widgets/geo_block_listener.dart';
 // data vault on their chosen Solid server.
 
 class App extends StatelessWidget {
-  const App({super.key, this.skipLogin = true});
-
-  /// Whether to go straight into the app at start-up, rather than show the
-  /// login page. A saved session that can be restored goes straight in
-  /// either way. See PodLoginRecord.
-
-  final bool skipLogin;
+  const App({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -90,8 +84,10 @@ class App extends StatelessWidget {
       // 20261223 gjw Except once a Pod has been used: a session that cannot
       // be restored then stops at the login page, whose close button goes
       // into the app, and playback, without a Pod.
+      //
+      // 20261224 gjw solidui 2.3 now keeps the login record and decides this,
+      // with skipLogin left unset.
       home: SolidLogin(
-        skipLogin: skipLogin,
         appDirectory: appDirectory,
         title: appTitle.replaceAll(' - ', '\n'),
         image: const AssetImage('assets/images/app_image.jpg'),
