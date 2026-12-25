@@ -82,6 +82,32 @@ installation instructions for any platform.
 
 ## Features
 
+The same list is in the app's About dialogue and on the Solid Community
+[showcase](https://solidcommunity.au/showcase/). What needs a Solid Pod
+says so.
+
++ Tap any station to stream it now.
++ Search the community-run Radio-Browser database by station name, genre
+  or location.
++ Follow podcasts from the open Podcast Index, carrying on where you
+  left off, then the next unheard episode.
++ Save stations and podcasts to your Stations list, renaming them and
+  giving them a logo.
++ Group stations into playlists, which are also the folders you browse
+  in the car.
++ Import and export playlists as M3U or PLS, and podcasts as OPML.
++ Browse and play while driving with Android Auto and Apple CarPlay.
++ Lock screen, notification and headset controls.
++ Sleep timer stops playback after fifteen minutes to two hours.
++ Light, dark or system theme.
++ Runs on Android, iOS, Linux, macOS, Windows and the web.
++ No analytics, no crash reporting, no tracking of what you listen to.
++ Keep your stations and playlists encrypted with your security key (Pod only).
++ Have your stations and playlists follow you to all your devices (Pod only).
++ Share a playlist with other Solid users by WebID (Pod only).
+
+## Feature details
+
 + **Search** the community-run
   [Radio-Browser](https://www.radio-browser.info) database of internet
   radio stations, by station name, by genre, or by location.

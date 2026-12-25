@@ -165,6 +165,7 @@ extension PodcastLibrary on AppProvider {
   Future<void> playCast(String podcastId, String guid) async {
     final podcast = _stations.where((s) => s.id == podcastId).firstOrNull;
     if (podcast == null) return;
+    await _adoptCast(podcastId, guid);
     await _syncBeforePlay();
     await Player.handler.playStation(podcast, queue: _stations, castGuid: guid);
   }
@@ -178,6 +179,7 @@ extension PodcastLibrary on AppProvider {
 
   Future<void> previewPodcast(Station podcast) async {
     final feed = await fetchFeed(podcast.url);
+    FeedArchive.put(podcast.id, feed.casts);
     await CastStore.put(
       podcast.id,
       mergeFeed(CastStore.of(podcast.id), feed.casts),
@@ -201,6 +203,7 @@ extension PodcastLibrary on AppProvider {
 
     try {
       final feed = await fetchFeed(podcast.url);
+      FeedArchive.put(podcastId, feed.casts);
       final before = CastStore.of(podcastId);
       final merged = mergeFeed(before, feed.casts);
       if (encodeCasts({podcastId: merged}) !=
@@ -338,6 +341,7 @@ extension PodcastLibrary on AppProvider {
     String guid,
     Cast Function(Cast) change,
   ) async {
+    await _adoptCast(podcastId, guid);
     await CastStore.update(podcastId, guid, change);
     _castsDirty = true;
 

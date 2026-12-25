@@ -41,6 +41,48 @@ import 'package:radiopod/models/cast.dart';
 
 const maxCastsPerPodcast = 20;
 
+/// The most casts kept for one podcast counting those the listener has
+/// reached back for.
+///
+/// 20261226 gjw The Episodes page now scrolls on into the whole feed. An
+/// older episode the listener plays, skips, marks or keeps offline has to
+/// keep that state, so it is kept beyond the newest [maxCastsPerPodcast];
+/// this bounds how far, so years of heard episodes do not swell
+/// `casts.ttl`, which is rewritten whole.
+
+const maxKeptCasts = 100;
+
+/// The casts worth keeping from [casts], which are newest first: the newest
+/// [maxCastsPerPodcast], and after them only those the listener has touched
+/// (an `updatedAt`), up to [maxKeptCasts] in all.
+///
+/// Not sorted here: Dart's sort is not stable, and two casts published in
+/// the same second swapping places would make an unchanged list look
+/// changed and cost a Pod write.
+
+List<Cast> keepCasts(List<Cast> casts) {
+  final kept = <Cast>[];
+  for (final c in casts) {
+    if (kept.length >= maxKeptCasts) break;
+    if (kept.length < maxCastsPerPodcast || c.updatedAt != null) kept.add(c);
+  }
+
+  return kept;
+}
+
+/// Every episode to list: the kept [stored] casts, with their state, and
+/// the rest of the feed's back catalogue [archive] after them, newest first.
+
+List<Cast> withBackCatalogue(List<Cast> stored, List<Cast> archive) {
+  final guids = {for (final c in stored) c.guid};
+
+  return [
+    ...stored,
+    for (final c in archive)
+      if (!guids.contains(c.guid)) c,
+  ]..sort((a, b) => b.published.compareTo(a.published));
+}
+
 /// How close to the end counts as having heard a cast.
 ///
 /// Closing music, an outro, a trailer for another show: very few listeners
@@ -55,7 +97,7 @@ const finishedWithin = Duration(seconds: 30);
 /// decides what the listener has done with them. A cast still in the feed
 /// keeps its state. A cast the feed has dropped is kept only if the listener
 /// has touched it, since a cast half heard should not vanish mid-listen, and
-/// is dropped otherwise. Newest first, capped at [maxCastsPerPodcast].
+/// is dropped otherwise. Newest first, trimmed by [keepCasts].
 
 List<Cast> mergeFeed(List<Cast> stored, List<Cast> fetched) {
   final byGuid = {for (final c in stored) c.guid: c};
@@ -68,7 +110,7 @@ List<Cast> mergeFeed(List<Cast> stored, List<Cast> fetched) {
       if (!seen.contains(s.guid) && s.updatedAt != null) s,
   ]..sort((a, b) => b.published.compareTo(a.published));
 
-  return merged.take(maxCastsPerPodcast).toList();
+  return keepCasts(merged);
 }
 
 /// Reconcile two copies of the same podcast's casts, cast by cast.

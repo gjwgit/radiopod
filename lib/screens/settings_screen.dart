@@ -32,6 +32,7 @@ import 'package:provider/provider.dart';
 import 'package:radiopod/screens/settings_widgets/after_cast_section.dart';
 import 'package:radiopod/screens/settings_widgets/library_storage_section.dart';
 import 'package:radiopod/screens/settings_widgets/login_diagnostics_section.dart';
+import 'package:radiopod/screens/settings_widgets/offline_section.dart';
 import 'package:radiopod/screens/settings_widgets/sleep_timer_section.dart';
 import 'package:radiopod/services/app_provider.dart';
 
@@ -136,6 +137,9 @@ class SettingsScreen extends StatelessWidget {
 
               // ── When an episode finishes ────────────────────────────────
               const AfterCastSection(),
+
+              // ── Offline episodes ────────────────────────────────────────
+              const OfflineSection(),
 
               // ── Login diagnostics ───────────────────────────────────────
               //

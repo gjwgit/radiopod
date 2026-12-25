@@ -31,6 +31,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:radiopod/services/app_provider.dart';
+import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/cast_store.dart';
 import 'package:radiopod/services/local_store.dart';
 import 'package:radiopod/widgets/app_snack_bar.dart';
@@ -148,7 +149,7 @@ class _LibraryStorageSectionState extends State<LibraryStorageSection> {
 
                 You are not logged in, so this device is the ONLY place your
                 stations and playlists are stored. Deleting them cannot be
-                undone.
+                undone. Episodes kept offline are deleted too.
 
                 '''
               : '''
@@ -156,8 +157,8 @@ class _LibraryStorageSectionState extends State<LibraryStorageSection> {
                 **Clear device copy**
 
                 Forget the unencrypted copy held on this device for Android
-                Auto. Your Pod is not touched and the copy is rebuilt the
-                next time your library loads.
+                Auto, and any episodes kept offline. Your Pod is not touched
+                and the copy is rebuilt the next time your library loads.
 
                 ''',
           child: OutlinedButton.icon(
@@ -260,6 +261,11 @@ class _LibraryStorageSectionState extends State<LibraryStorageSection> {
 
     await LocalStore.clear();
     await (local ? CastStore.clear() : CastStore.clearDevice());
+
+    // 20261226 gjw Episodes kept offline are on this device too, and say
+    // what was being listened to, so they go with the rest of its copy.
+
+    await CastDownloads.removeAll();
     if (!mounted) return;
 
     // When the device IS the library, the in-memory copy has to go too or

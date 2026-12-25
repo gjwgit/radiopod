@@ -35,6 +35,7 @@ import 'package:audio_session/audio_session.dart';
 import 'package:radiopod/constants/app.dart';
 import 'package:radiopod/services/after_cast_preference.dart';
 import 'package:radiopod/services/carplay_bridge.dart';
+import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/cast_playback.dart';
 import 'package:radiopod/services/cast_store.dart';
 import 'package:radiopod/services/local_store.dart';
@@ -165,6 +166,11 @@ class Player {
     // must be in memory from the start, just as the stations are.
 
     await CastStore.load();
+
+    // 20261226 gjw Episodes kept offline, listed now so the car plays them
+    // from the file, and swept of any heard while the app was away.
+
+    unawaited(CastDownloads.start());
 
     // 20261006 gjw Write the chosen station icons out HERE as well as in
     // AppProvider._pushToPlayer().

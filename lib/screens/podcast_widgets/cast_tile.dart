@@ -31,6 +31,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:radiopod/models/cast.dart';
 import 'package:radiopod/utils/cast_text.dart';
 
+/// Where an episode stands offline: kept on the device, on its way there
+/// (with how far, when the server said how long it is), or neither.
+
+typedef OfflineState = ({bool kept, bool downloading, double? progress});
+
 /// A cast row: title, when and how long, progress, and the show notes.
 ///
 /// 20261016 gjw A PLAYED CAST STAYS, GREYED. It is still worth seeing — to
@@ -59,6 +64,15 @@ class CastTile extends StatefulWidget {
 
   final VoidCallback onInfo;
 
+  /// Where the episode stands offline, or null where episodes cannot be
+  /// kept (the web), which leaves the button out.
+
+  final OfflineState? offline;
+
+  /// Keep the episode offline, or stop or delete it.
+
+  final VoidCallback? onOffline;
+
   const CastTile({
     super.key,
     required this.cast,
@@ -68,6 +82,8 @@ class CastTile extends StatefulWidget {
     required this.onInfo,
     this.current = false,
     this.playing = false,
+    this.offline,
+    this.onOffline,
   });
 
   @override
@@ -142,27 +158,110 @@ class _CastTileState extends State<CastTile> {
         // not, and on the information button skips it or brings it back.
         // Each single tap does what it did; it waits a moment first, to
         // see whether a second is coming.
-        trailing: MarkdownTooltip(
-          message:
-              '''
+        //
+        // 20261226 gjw The offline button sits UNDER the information
+        // button, both compact, so the row grows no wider.
+        trailing: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            MarkdownTooltip(
+              message:
+                  '''
 
-          **Episode information**
+              **Episode information**
 
-          Tap to read the whole of what the publisher says about this
-          episode. The list shows only its first lines.
+              Tap to read the whole of what the publisher says about this
+              episode. The list shows only its first lines.
 
-          **Double tap** to ${_skipTurn(c)}.
-          Swiping the row left skips it, and right brings it back.
+              **Double tap** to ${_skipTurn(c)}.
+              Swiping the row left skips it, and right brings it back.
 
-          ''',
-          child: GestureDetector(
-            onDoubleTap: () => widget.onEnabled(c.disabled),
-            child: IconButton(
-              icon: const Icon(Icons.info_outline),
-              onPressed: widget.onInfo,
+              ''',
+              child: GestureDetector(
+                onDoubleTap: () => widget.onEnabled(c.disabled),
+                child: IconButton(
+                  style: widget.offline == null ? null : _compact,
+                  icon: const Icon(Icons.info_outline),
+                  onPressed: widget.onInfo,
+                ),
+              ),
             ),
-          ),
+            if (widget.offline case final offline?) _offline(cs, offline),
+          ],
         ),
+      ),
+    );
+  }
+
+  // ListTile gives its trailing widget at most 56 pixels of height, so the
+  // two stacked buttons are 28 each, and wider than tall to be easy to hit.
+
+  static final _compact = IconButton.styleFrom(
+    padding: EdgeInsets.zero,
+    minimumSize: const Size(44, 28),
+    fixedSize: const Size(44, 28),
+    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    iconSize: 22,
+  );
+
+  /// Keep this episode offline, or stop or delete it.
+
+  Widget _offline(ColorScheme cs, OfflineState o) {
+    final message = o.downloading
+        ? '''
+
+          **Downloading**
+
+          Keeping this episode on this device to play offline. Tap to stop
+          and delete what has arrived.
+
+          '''
+        : o.kept
+        ? '''
+
+          **Kept offline**
+
+          This episode is on this device and plays without a network. It is
+          deleted once played. Tap to delete it now.
+
+          '''
+        : '''
+
+          **Keep offline**
+
+          Download this episode from its publisher to this device, to play
+          where there is no network, in the car say. It is deleted once
+          played, and Settings deletes every one at once.
+
+          ''';
+
+    return MarkdownTooltip(
+      message: message,
+      child: IconButton(
+        style: _compact,
+        onPressed: widget.onOffline,
+        icon: o.downloading
+            ? SizedBox(
+                width: 20,
+                height: 20,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CircularProgressIndicator(
+                      value: o.progress,
+                      strokeWidth: 2,
+                    ),
+                    const Icon(Icons.close, size: 12),
+                  ],
+                ),
+              )
+            : Icon(
+                o.kept
+                    ? Icons.offline_pin
+                    : Icons.download_for_offline_outlined,
+                color: o.kept ? cs.primary : null,
+              ),
       ),
     );
   }

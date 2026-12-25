@@ -254,17 +254,28 @@ class _AppScaffoldState extends State<AppScaffold> {
 
           ### Key features
 
-          - Search the community-run Radio-Browser station database
-          - Follow podcasts from the open Podcast Index, resuming each episode
-            where you left off
-          - Save stations and group them into playlists
-          - Import and export M3U and PLS playlist files
-          - Android Auto and Apple CarPlay support for browsing and playing
-            while driving
-          - Background playback with lock screen and headset controls
+          - Tap any station to stream it now
+          - Search the community-run Radio-Browser database by station name,
+            genre or location
+          - Follow podcasts from the open Podcast Index, carrying on where you
+            left off, then the next unheard episode
+          - Save stations and podcasts to your Stations list, renaming them
+            and giving them a logo
+          - Group stations into playlists, which are also the folders you
+            browse in the car
+          - Import and export playlists as M3U or PLS, and podcasts as OPML
+          - Browse and play while driving with Android Auto and Apple CarPlay
+          - Lock screen, notification and headset controls
+          - Sleep timer stops playback after fifteen minutes to two hours
+          - Light, dark or system theme
           - Runs on Android, iOS, Linux, macOS, Windows and the web
-          - Security key management for encrypted data
-          - Theme switching (light / dark / system)
+          - No analytics, no crash reporting, no tracking of what you listen
+            to
+          - Keep your stations and playlists encrypted with your security key
+            (Pod only)
+          - Have your stations and playlists follow you to all your devices
+            (Pod only)
+          - Share a playlist with other Solid users by WebID (Pod only)
 
           ### Privacy
 

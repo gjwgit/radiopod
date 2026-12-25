@@ -39,8 +39,10 @@ import 'package:radiopod/constants/demo_stations.dart';
 import 'package:radiopod/models/cast.dart';
 import 'package:radiopod/models/playlist.dart';
 import 'package:radiopod/models/station.dart';
+import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/cast_store.dart';
 import 'package:radiopod/services/demo_seed.dart';
+import 'package:radiopod/services/feed_archive.dart';
 import 'package:radiopod/services/local_store.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/pod_service.dart';
@@ -52,6 +54,7 @@ import 'package:radiopod/utils/opml.dart';
 import 'package:radiopod/utils/playlist_file.dart';
 
 part 'app_provider_casts.dart';
+part 'app_provider_offline.dart';
 part 'app_provider_playlists.dart';
 part 'app_provider_shared.dart';
 

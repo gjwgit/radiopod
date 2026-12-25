@@ -40,6 +40,7 @@ import 'package:radiopod/models/playlist.dart';
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/services/browse_tree.dart';
 import 'package:radiopod/services/carplay_bridge.dart';
+import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/cast_playback.dart';
 import 'package:radiopod/services/cast_store.dart';
 import 'package:radiopod/services/focus_policy.dart';
@@ -431,11 +432,12 @@ class RadioAudioHandler extends BaseAudioHandler {
       // show the error and be tapped again.
 
       // A cast resumes where the listener left it, unless it was heard to
-      // the end and is being played again on purpose.
+      // the end and is being played again on purpose. A cast kept offline
+      // plays from its file (CastDownloads).
 
       await _player
           .setUrl(
-            cast?.audioUrl ?? station.url,
+            cast == null ? station.url : CastDownloads.playableUrl(cast),
             initialPosition: cast == null || cast.played
                 ? null
                 : resumeFrom(cast.position),

@@ -39,6 +39,7 @@ import 'package:radiopod/screens/podcast_widgets/podcast_description.dart';
 import 'package:radiopod/screens/podcast_widgets/swipe_to_skip.dart';
 import 'package:radiopod/screens/stations_widgets/station_properties_dialog.dart';
 import 'package:radiopod/services/app_provider.dart';
+import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/utils/station_filter.dart';
 import 'package:radiopod/widgets/app_snack_bar.dart';
@@ -75,6 +76,16 @@ class PodcastScreen extends StatefulWidget {
 
 class _PodcastScreenState extends State<PodcastScreen> {
   bool _refreshing = false;
+
+  // 20261226 gjw THE LIST GROWS AS IT SCROLLS. It shows [_page] episodes at
+  // a time and adds a page whenever its end comes into view, reaching back
+  // into the feed past the episodes kept (FeedArchive). Without the feed
+  // to hand yet, reaching the end fetches it, once.
+
+  static const _page = 20;
+  int _shown = _page;
+  bool _fetchingFeed = false;
+  String? _feedError;
   late final _filter = TextEditingController(text: widget.initialFilter);
 
   @override
@@ -101,16 +112,21 @@ class _PodcastScreenState extends State<PodcastScreen> {
 
     final query = _filter.text.trim().toLowerCase();
     final casts = [
-      for (final c in provider.castsOf(podcast.id))
+      for (final c in provider.episodesOf(podcast.id))
         if (castMatches(c, query)) c,
     ];
+    final kept = {for (final c in provider.castsOf(podcast.id)) c.guid};
     final filtered = query.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(
         title: Text(podcast.name),
         actions: [
-          if (casts.isNotEmpty) _skipAll(provider, podcast, casts, filtered),
+          if (casts.any((c) => kept.contains(c.guid)))
+            _skipAll(provider, podcast, [
+              for (final c in casts)
+                if (kept.contains(c.guid)) c,
+            ], filtered),
           // 20261028 gjw The podcast's Properties live here, so its row on
           // Stations has the one button, as a station's has.
           MarkdownTooltip(
@@ -168,27 +184,83 @@ class _PodcastScreenState extends State<PodcastScreen> {
   /// The episodes the filter shows, under the page's header.
 
   Widget _casts(AppProvider provider, Station podcast, List<Cast> casts) {
-    return NowPlayingBuilder(
-      builder: (context, now) => ListView.builder(
-        itemCount: casts.length + 1,
-        itemBuilder: (context, i) {
-          if (i == 0) {
-            return _header(provider, podcast, unmatched: casts.isEmpty);
-          }
-          final cast = casts[i - 1];
-          final current =
-              now.isCurrent(podcast.id) && now.isCurrentCast(cast.guid);
+    final shown = casts.length < _shown ? casts.length : _shown;
+    final more =
+        casts.length > shown ||
+        (!provider.hasBackCatalogue(podcast.id) && casts.length >= _page);
 
-          return SwipeToSkip(
-            key: ValueKey(cast.guid),
-            skipped: cast.disabled,
-            onSkip: (skip) =>
-                provider.setCastDisabled(podcast.id, cast.guid, skip),
-            child: _tile(provider, podcast, cast, now, current),
-          );
-        },
+    return NowPlayingBuilder(
+      builder: (context, now) => ValueListenableBuilder<int>(
+        valueListenable: CastDownloads.changes,
+        builder: (context, _, _) => ListView.builder(
+          itemCount: shown + 1 + (more ? 1 : 0),
+          itemBuilder: (context, i) {
+            if (i == 0) {
+              return _header(provider, podcast, unmatched: casts.isEmpty);
+            }
+            if (i > shown) return _more(provider, podcast, casts.length);
+            final cast = casts[i - 1];
+            final current =
+                now.isCurrent(podcast.id) && now.isCurrentCast(cast.guid);
+
+            return SwipeToSkip(
+              key: ValueKey(cast.guid),
+              skipped: cast.disabled,
+              onSkip: (skip) =>
+                  provider.setCastDisabled(podcast.id, cast.guid, skip),
+              child: _tile(provider, podcast, cast, now, current),
+            );
+          },
+        ),
       ),
     );
+  }
+
+  /// The list's last row while there is more: built only once scrolled
+  /// into view, which is the signal to show the next page, fetching the
+  /// feed first when it is not to hand.
+
+  Widget _more(AppProvider provider, Station podcast, int available) {
+    final error = _feedError;
+    if (error == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        if (available > _shown) {
+          setState(() => _shown += _page);
+        } else if (!_fetchingFeed) {
+          _fetchFeed(provider, podcast);
+        }
+      });
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: error == null
+            ? const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : Text(
+                'Could not fetch older episodes. Refresh to try again.',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Future<void> _fetchFeed(AppProvider provider, Station podcast) async {
+    setState(() => _fetchingFeed = true);
+    final error = await provider.refreshPodcast(podcast.id);
+    if (!mounted) return;
+    setState(() {
+      _fetchingFeed = false;
+      _feedError = error;
+    });
   }
 
   Widget _tile(
@@ -207,7 +279,40 @@ class _PodcastScreenState extends State<PodcastScreen> {
     onEnabled: (on) => provider.setCastDisabled(podcast.id, cast.guid, !on),
     onPlayed: (played) => provider.setCastPlayed(podcast.id, cast.guid, played),
     onInfo: () => showCastNotes(context, podcast: podcast, cast: cast),
+    offline: CastDownloads.supported
+        ? (
+            kept: CastDownloads.isKept(cast.audioUrl),
+            downloading: CastDownloads.isDownloading(cast.audioUrl),
+            progress: CastDownloads.progressOf(cast.audioUrl),
+          )
+        : null,
+    onOffline: () => _toggleOffline(provider, podcast, cast),
   );
+
+  Future<void> _toggleOffline(
+    AppProvider provider,
+    Station podcast,
+    Cast cast,
+  ) async {
+    final url = cast.audioUrl;
+    if (CastDownloads.isKept(url) || CastDownloads.isDownloading(url)) {
+      await provider.dropOffline(cast);
+      if (mounted) showPositiveSnackBar(context, 'Deleted from this device.');
+
+      return;
+    }
+    final error = await provider.keepOffline(podcast.id, cast.guid);
+    if (!mounted) return;
+    if (error != null) {
+      await showErrorDialog(
+        context,
+        title: 'Could not keep this episode offline',
+        message: error,
+      );
+    } else if (CastDownloads.isKept(url)) {
+      showPositiveSnackBar(context, 'Kept offline: ${cast.title}');
+    }
+  }
 
   /// Skip every cast shown, or, once all are skipped, bring them all back.
   ///
@@ -327,7 +432,9 @@ class _PodcastScreenState extends State<PodcastScreen> {
                       'Settings. Played episodes stay here, greyed, as do '
                       'skipped episodes. Double tap an episode\'s play button '
                       'to mark it played or not, and its information button '
-                      'to skip it or bring it back.',
+                      'to skip it or bring it back. The button under that '
+                      'keeps the episode on this device to play offline, '
+                      'until it is played. Scroll on for older episodes.',
             style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
           ),
         ],
@@ -354,7 +461,10 @@ class _PodcastScreenState extends State<PodcastScreen> {
     setState(() => _refreshing = true);
     final error = await provider.refreshPodcast(widget.podcastId);
     if (!mounted) return;
-    setState(() => _refreshing = false);
+    setState(() {
+      _refreshing = false;
+      _feedError = null;
+    });
 
     if (error != null) {
       await showErrorDialog(

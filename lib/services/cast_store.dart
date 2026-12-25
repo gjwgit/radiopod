@@ -163,7 +163,7 @@ class CastStore {
 
 String encodeCasts(Map<String, List<Cast>> casts) => jsonEncode({
   for (final e in casts.entries)
-    e.key: [for (final c in e.value.take(maxCastsPerPodcast)) c.toJson()],
+    e.key: [for (final c in keepCasts(e.value)) c.toJson()],
 });
 
 /// The cast map from JSON text. Anything unreadable is dropped, podcast by
