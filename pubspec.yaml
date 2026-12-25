@@ -1,7 +1,7 @@
 name: radiopod
 description: "Radio Pod - Internet Radio with Secure and Private Storage"
 publish_to: 'none'
-version: 2.5.18+123
+version: 2.6.0+124
 
 environment:
   sdk: ^3.13.4
@@ -86,6 +86,7 @@ dependencies:
 
   url_launcher: ^6.3.2
   uuid: ^4.6.0
+  wakelock_plus: ^1.8.2
   window_manager: ^0.5.2
 
   # 20261016 gjw Podcasts arrive as RSS, which is XML. A small pure-Dart

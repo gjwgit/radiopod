@@ -20,6 +20,10 @@ then please show some ❤️ and tap on the star at
 This app is implemented by [Graham
 Williams](https://togaware.com/Graham.Williams.html).
 
+## 2.6 Fullscreen
+
++ Fullscreen view: drifting logo, rings, no burn in [2.6.0 20261226 gjw]
+
 ## 2.5 Material UI
 
 + Pod login record now kept by solidui 2.3 [2.5.18 20261224 gjw]

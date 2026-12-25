@@ -78,6 +78,12 @@ apps:
       # so declaring it is necessary but on its own not sufficient.
 
       - password-manager-service
+
+      # 20261225 gjw The fullscreen player keeps the screen awake through
+      # wakelock_plus, which asks the session's screensaver over D-Bus.
+      # Auto-connected.
+
+      - screen-inhibit-control
       - wayland
       - x11
 

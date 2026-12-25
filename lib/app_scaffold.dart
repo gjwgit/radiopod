@@ -43,6 +43,7 @@ import 'package:radiopod/services/app_provider.dart'
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
 import 'package:radiopod/widgets/copy_to_pod_offer.dart';
+import 'package:radiopod/widgets/fullscreen_action.dart';
 import 'package:radiopod/widgets/podcast_refresh_action.dart';
 
 const appScaffold = AppScaffold();
@@ -330,6 +331,7 @@ class _AppScaffoldState extends State<AppScaffold> {
               ''',
               onPressed: _toggleSleepTimer,
             ),
+            buildFullscreenAction(context),
             buildPodcastRefreshAction(
               context: context,
               visible: state.hasPodcasts,
