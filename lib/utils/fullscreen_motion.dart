@@ -96,3 +96,27 @@ List<double> ringPhases(Duration elapsed) {
 
 double backgroundTurn(Duration elapsed) =>
     2 * pi * (elapsed.inMilliseconds / 1000 / 120 % 1);
+
+/// Seconds for each pool of colour in the wash to cross, and to rise:
+/// all different and with no common factor, so the pools never line up
+/// the same way twice.
+
+const _washXSeconds = [97.0, 113.0, 151.0];
+const _washYSeconds = [89.0, 127.0, 139.0];
+
+/// How many pools of colour the wash has.
+
+const washPools = 3;
+
+/// Where pool [i] of the colour wash is after [elapsed], each axis from -1
+/// to 1 across the screen.
+
+Offset washPool(Duration elapsed, int i) {
+  final s = elapsed.inMilliseconds / 1000;
+  final phase = 2 * pi * i / washPools;
+
+  return Offset(
+    sin(2 * pi * s / _washXSeconds[i] + phase),
+    cos(2 * pi * s / _washYSeconds[i] + phase),
+  );
+}

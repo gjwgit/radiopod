@@ -20,6 +20,10 @@ then please show some ❤️ and tap on the star at
 This app is implemented by [Graham
 Williams](https://togaware.com/Graham.Williams.html).
 
+## 2.8 Fullscreen Styles
+
++ Four fullscreen styles; exit restores the window first [2.8.0 20261226 gjw]
+
 ## 2.7 Offline Episodes
 
 + Episode row buttons fit on the desktop again [2.7.1 20261226 gjw]

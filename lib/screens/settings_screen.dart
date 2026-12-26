@@ -30,6 +30,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import 'package:radiopod/screens/settings_widgets/after_cast_section.dart';
+import 'package:radiopod/screens/settings_widgets/fullscreen_section.dart';
 import 'package:radiopod/screens/settings_widgets/library_storage_section.dart';
 import 'package:radiopod/screens/settings_widgets/login_diagnostics_section.dart';
 import 'package:radiopod/screens/settings_widgets/offline_section.dart';
@@ -137,6 +138,9 @@ class SettingsScreen extends StatelessWidget {
 
               // ── When an episode finishes ────────────────────────────────
               const AfterCastSection(),
+
+              // ── Fullscreen ──────────────────────────────────────────────
+              const FullscreenSection(),
 
               // ── Offline episodes ────────────────────────────────────────
               const OfflineSection(),

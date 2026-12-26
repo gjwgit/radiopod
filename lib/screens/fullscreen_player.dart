@@ -41,8 +41,10 @@ import 'package:radiopod/screens/fullscreen_widgets/fullscreen_controls.dart';
 import 'package:radiopod/screens/fullscreen_widgets/fullscreen_logo.dart';
 import 'package:radiopod/screens/fullscreen_widgets/fullscreen_stage.dart';
 import 'package:radiopod/services/app_provider.dart';
+import 'package:radiopod/services/fullscreen_preference.dart';
 import 'package:radiopod/services/player.dart';
 import 'package:radiopod/services/station_logo_cache.dart';
+import 'package:radiopod/utils/fullscreen_style.dart';
 import 'package:radiopod/utils/logo_palette.dart';
 import 'package:radiopod/utils/sleep_timer_text.dart';
 import 'package:radiopod/widgets/now_playing.dart';
@@ -52,8 +54,9 @@ import 'package:radiopod/widgets/now_playing.dart';
 /// system bars out of the way, as timepod's fullscreen clock does.
 ///
 /// A tap shows the controls for a few seconds; a swipe changes station;
-/// Escape or Back returns to the app. After a while untouched the whole
-/// screen dims, and a tap brings it back.
+/// Escape or Back returns to the app; S, or the button at the top left,
+/// steps through the styles Settings offers. After a while untouched the
+/// whole screen dims, and a tap brings it back.
 
 class FullscreenPlayer extends StatefulWidget {
   const FullscreenPlayer({super.key});
@@ -106,8 +109,18 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
     SystemChrome.setEnabledSystemUIMode(
       on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
-    if (isDesktop && !kIsWeb) unawaited(windowManager.setFullScreen(on));
+    if (_desktopWindow && !_restored) {
+      unawaited(windowManager.setFullScreen(on));
+    }
   }
+
+  static final _desktopWindow = isDesktop && !kIsWeb;
+
+  // Whether the window is back to its own size, and whether that is under
+  // way.
+
+  bool _restored = false;
+  bool _leaving = false;
 
   /// Show the controls and the full brightness, and start both clocks again.
 
@@ -128,11 +141,48 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
     });
   }
 
-  void _exit() => Navigator.of(context).maybePop();
+  /// Back to the app.
+  ///
+  /// 20261226 gjw On a desktop the WINDOW SHRINKS FIRST, then the view
+  /// closes. Closed first, the app showed for a moment at the full screen's
+  /// size before the window went back to its own. Leaving fullscreen is
+  /// asynchronous on every desktop (macOS animates it), so this waits until
+  /// the window's size changes, or 800 ms, and for that frame to be drawn.
+  /// Navigator.pop, unlike maybePop, is not held back by the PopScope.
+
+  Future<void> _exit() async {
+    if (_leaving) return;
+    _leaving = true;
+
+    if (_desktopWindow && !_restored) {
+      final view = View.of(context);
+      final before = view.physicalSize;
+      try {
+        await windowManager.setFullScreen(false);
+      } on Object catch (e) {
+        debugPrint('[FullscreenPlayer] leave fullscreen: $e');
+      }
+      _restored = true;
+      final deadline = DateTime.now().add(const Duration(milliseconds: 800));
+      while (view.physicalSize == before && DateTime.now().isBefore(deadline)) {
+        await Future<void>.delayed(const Duration(milliseconds: 16));
+      }
+      await WidgetsBinding.instance.endOfFrame;
+    }
+
+    if (mounted) Navigator.of(context).pop();
+  }
 
   void _toggle() {
     final playing = Player.handler.playbackState.value.playing;
     unawaited(playing ? Player.handler.stop() : Player.handler.play());
+    _wake();
+  }
+
+  // Step to the next style, remembered as if chosen in Settings.
+
+  void _nextStyle() {
+    unawaited(FullscreenPreference.save(FullscreenPreference.style.value.next));
     _wake();
   }
 
@@ -171,60 +221,77 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
   Widget build(BuildContext context) {
     final stations = context.watch<AppProvider>().stations;
 
-    return Theme(
-      data: ThemeData(
-        brightness: Brightness.dark,
-        colorSchemeSeed: _palette.isEmpty ? null : _palette.first,
-      ),
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        body: CallbackShortcuts(
-          bindings: {
-            const SingleActivator(LogicalKeyboardKey.escape): _exit,
-            const SingleActivator(LogicalKeyboardKey.space): _toggle,
-            const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
-                _skip(-1),
-            const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
-                _skip(1),
-          },
-          child: Focus(
-            autofocus: true,
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () =>
-                  _controls && !_dim ? _wake(controls: false) : _wake(),
-              onHorizontalDragEnd: (d) {
-                final v = d.primaryVelocity ?? 0;
-                if (v.abs() > 300) _skip(v < 0 ? 1 : -1);
-              },
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ValueListenableBuilder<int>(
-                    valueListenable: StationLogoCache.changes,
-                    builder: (context, _, _) => NowPlayingBuilder(
-                      builder: (context, now) => _stage(now, stations),
+    // Back and the system's back gesture come through _exit as well, so the
+    // window is restored before the view goes.
+
+    return PopScope(
+      canPop: !_desktopWindow,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) unawaited(_exit());
+      },
+      child: Theme(
+        data: ThemeData(
+          brightness: Brightness.dark,
+          colorSchemeSeed: _palette.isEmpty ? null : _palette.first,
+        ),
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          body: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.escape): () =>
+                  unawaited(_exit()),
+              const SingleActivator(LogicalKeyboardKey.space): _toggle,
+              const SingleActivator(LogicalKeyboardKey.keyS): _nextStyle,
+              const SingleActivator(LogicalKeyboardKey.arrowLeft): () =>
+                  _skip(-1),
+              const SingleActivator(LogicalKeyboardKey.arrowRight): () =>
+                  _skip(1),
+            },
+            child: Focus(
+              autofocus: true,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () =>
+                    _controls && !_dim ? _wake(controls: false) : _wake(),
+                onHorizontalDragEnd: (d) {
+                  final v = d.primaryVelocity ?? 0;
+                  if (v.abs() > 300) _skip(v < 0 ? 1 : -1);
+                },
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    ValueListenableBuilder<FullscreenStyle>(
+                      valueListenable: FullscreenPreference.style,
+                      builder: (context, style, _) =>
+                          ValueListenableBuilder<int>(
+                            valueListenable: StationLogoCache.changes,
+                            builder: (context, _, _) => NowPlayingBuilder(
+                              builder: (context, now) =>
+                                  _stage(now, stations, style),
+                            ),
+                          ),
                     ),
-                  ),
-                  IgnorePointer(
-                    child: AnimatedOpacity(
-                      opacity: _dim ? 0.55 : 0,
-                      duration: const Duration(seconds: 3),
-                      child: const ColoredBox(color: Colors.black),
-                    ),
-                  ),
-                  IgnorePointer(
-                    ignoring: !_controls,
-                    child: AnimatedOpacity(
-                      opacity: _controls ? 1 : 0,
-                      duration: const Duration(milliseconds: 400),
-                      child: FullscreenControls(
-                        stations: stations,
-                        onExit: _exit,
+                    IgnorePointer(
+                      child: AnimatedOpacity(
+                        opacity: _dim ? 0.55 : 0,
+                        duration: const Duration(seconds: 3),
+                        child: const ColoredBox(color: Colors.black),
                       ),
                     ),
-                  ),
-                ],
+                    IgnorePointer(
+                      ignoring: !_controls,
+                      child: AnimatedOpacity(
+                        opacity: _controls ? 1 : 0,
+                        duration: const Duration(milliseconds: 400),
+                        child: FullscreenControls(
+                          stations: stations,
+                          onExit: () => unawaited(_exit()),
+                          onStyle: _nextStyle,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -233,7 +300,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
     );
   }
 
-  Widget _stage(NowPlaying now, List<Station> stations) {
+  Widget _stage(NowPlaying now, List<Station> stations, FullscreenStyle style) {
     final station = stations.where((s) => now.isCurrent(s.id)).firstOrNull;
     _readPalette(station);
 
@@ -247,6 +314,7 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
       status: _status(now),
       playing: now.playing,
       palette: _palette,
+      style: style,
       footer: const _SleepLine(),
     );
   }

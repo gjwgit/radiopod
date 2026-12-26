@@ -75,6 +75,43 @@ Decoration backdropGradient(List<Color> palette, double turn) {
   );
 }
 
+/// Soft pools of the palette's colours wandering over black: the
+/// Colour wash style's background.
+
+class WashPainter extends CustomPainter {
+  WashPainter({required this.elapsed, required this.palette});
+
+  final Duration elapsed;
+
+  /// Exactly three colours, as [fullPalette] gives.
+
+  final List<Color> palette;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = Colors.black);
+    final radius = size.longestSide * 0.55;
+
+    for (var i = 0; i < washPools; i++) {
+      final at = washPool(elapsed, i);
+      final centre =
+          size.center(Offset.zero) +
+          Offset(at.dx * size.width * 0.35, at.dy * size.height * 0.35);
+      final colour = Color.lerp(palette[i], Colors.black, 0.3)!;
+      final paint = Paint()
+        ..blendMode = BlendMode.screen
+        ..shader = RadialGradient(
+          colors: [colour.withValues(alpha: 0.8), colour.withValues(alpha: 0)],
+        ).createShader(Rect.fromCircle(center: centre, radius: radius));
+      canvas.drawCircle(centre, radius, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(WashPainter old) =>
+      old.elapsed != elapsed || old.palette != palette;
+}
+
 /// Radio-wave rings spreading from the logo and fading as they go.
 
 class RingsPainter extends CustomPainter {

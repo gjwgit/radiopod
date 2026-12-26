@@ -19,6 +19,7 @@ import 'package:material_ui/material_ui.dart' show Color, Offset;
 
 import 'package:radiopod/screens/fullscreen_widgets/fullscreen_backdrop.dart';
 import 'package:radiopod/utils/fullscreen_motion.dart';
+import 'package:radiopod/utils/fullscreen_style.dart';
 import 'package:radiopod/utils/logo_palette.dart';
 
 Uint8List _pixels(List<List<int>> rgbas, int each) => Uint8List.fromList([
@@ -111,6 +112,42 @@ void main() {
       final p = fullPalette(const [Color(0xFFCC2222)]);
       expect(p, hasLength(3));
       expect(p.toSet(), hasLength(3));
+    });
+  });
+
+  group('washPool', () {
+    test('stays on the screen', () {
+      for (var s = 0; s < 4 * 3600; s += 7) {
+        for (var i = 0; i < washPools; i++) {
+          final p = washPool(Duration(seconds: s), i);
+          expect(p.dx.abs(), lessThanOrEqualTo(1 + 1e-9));
+          expect(p.dy.abs(), lessThanOrEqualTo(1 + 1e-9));
+        }
+      }
+    });
+
+    test('pools start apart', () {
+      final at = [for (var i = 0; i < washPools; i++) washPool(.zero, i)];
+      expect(at.toSet(), hasLength(washPools));
+    });
+  });
+
+  group('FullscreenStyle', () {
+    test('next visits every style and wraps', () {
+      var s = FullscreenStyle.glow;
+      final seen = <FullscreenStyle>{};
+      for (var i = 0; i < FullscreenStyle.values.length; i++) {
+        seen.add(s);
+        s = s.next;
+      }
+      expect(seen, FullscreenStyle.values.toSet());
+      expect(s, FullscreenStyle.glow);
+    });
+
+    test('an unknown or missing name is Glow', () {
+      expect(FullscreenStyle.fromName(null), FullscreenStyle.glow);
+      expect(FullscreenStyle.fromName('neon'), FullscreenStyle.glow);
+      expect(FullscreenStyle.fromName('clock'), FullscreenStyle.clock);
     });
   });
 }

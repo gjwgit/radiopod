@@ -38,6 +38,7 @@ import 'package:radiopod/services/carplay_bridge.dart';
 import 'package:radiopod/services/cast_downloads.dart';
 import 'package:radiopod/services/cast_playback.dart';
 import 'package:radiopod/services/cast_store.dart';
+import 'package:radiopod/services/fullscreen_preference.dart';
 import 'package:radiopod/services/local_store.dart';
 import 'package:radiopod/services/radio_audio_handler.dart';
 import 'package:radiopod/services/sleep_preference.dart';
@@ -153,6 +154,7 @@ class Player {
     _sleepTimer!.defaultDuration = await SleepPreference.load();
     _sleepTimer!.startOnPlay = await SleepPreference.loadStartOnPlay();
     _handler!.afterCast = await AfterCastPreference.load();
+    await FullscreenPreference.load();
 
     // 20261013 gjw Hooked in the HANDLER rather than the station list, so a
     // start from the car, the lock screen or the notification counts too.

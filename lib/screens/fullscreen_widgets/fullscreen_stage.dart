@@ -34,8 +34,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:radiopod/models/station.dart';
 import 'package:radiopod/screens/fullscreen_widgets/fullscreen_backdrop.dart';
+import 'package:radiopod/screens/fullscreen_widgets/fullscreen_clock.dart';
 import 'package:radiopod/screens/fullscreen_widgets/fullscreen_logo.dart';
+import 'package:radiopod/screens/fullscreen_widgets/fullscreen_words.dart';
 import 'package:radiopod/utils/fullscreen_motion.dart';
+import 'package:radiopod/utils/fullscreen_style.dart';
 
 /// Everything on the fullscreen player except its controls.
 ///
@@ -44,6 +47,9 @@ import 'package:radiopod/utils/fullscreen_motion.dart';
 /// the other way, and the background colours turn. Under the system's
 /// reduce-motion setting the breath and the rings go, but the drift stays:
 /// it is too slow to be seen as motion, and it is what protects the screen.
+///
+/// 20261226 gjw Four styles (FullscreenStyle) share that drift. Clock has
+/// no rings or breath: a bedside clock should be still to the eye.
 
 class FullscreenStage extends StatefulWidget {
   const FullscreenStage({
@@ -55,6 +61,7 @@ class FullscreenStage extends StatefulWidget {
     this.status,
     this.footer,
     this.palette = const [],
+    this.style = FullscreenStyle.glow,
   });
 
   /// The station on air, or null when there is none to show.
@@ -80,6 +87,10 @@ class FullscreenStage extends StatefulWidget {
   /// The logo's colours, most telling first; empty for the defaults.
 
   final List<Color> palette;
+
+  /// How it looks, as chosen in Settings.
+
+  final FullscreenStyle style;
 
   @override
   State<FullscreenStage> createState() => _FullscreenStageState();
@@ -144,17 +155,21 @@ class _FullscreenStageState extends State<FullscreenStage>
 
   @override
   Widget build(BuildContext context) {
+    final style = widget.style;
     final calm = MediaQuery.disableAnimationsOf(context);
     final size = MediaQuery.sizeOf(context);
-    final logoSize = min(size.shortestSide * 0.45, 320.0);
+    final clock = style == FullscreenStyle.clock;
+    final logoSize = clock
+        ? min(size.shortestSide * 0.18, 112.0)
+        : min(size.shortestSide * 0.45, 320.0);
+    final radius = clock ? 16.0 : 24.0;
 
-    final fallback = Center(
-      child: Icon(
-        widget.station?.isPodcast ?? false ? Icons.podcasts : Icons.radio,
-        size: logoSize * 0.5,
-        color: Colors.white70,
-      ),
-    );
+    // Room under the logo for the name, two lines of song and the sleep
+    // line: half the logo, but never less, or a phone's smaller logo
+    // leaves too little and a long title overflows.
+
+    final gap = logoSize * 0.12;
+    final wordsHeight = max(logoSize * 0.5, 132.0);
 
     final blurred = RepaintBoundary(
       child: Opacity(
@@ -172,27 +187,38 @@ class _FullscreenStageState extends State<FullscreenStage>
 
     final card = RepaintBoundary(
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(radius),
         child: ColoredBox(
-          color: Colors.black26,
+          color: style == FullscreenStyle.black
+              ? Colors.white10
+              : Colors.black26,
           child: SizedBox.square(
             dimension: logoSize,
             child: FullscreenLogo(
               station: widget.station,
               fit: BoxFit.cover,
-              fallback: fallback,
+              fallback: Center(
+                child: Icon(
+                  widget.station?.isPodcast ?? false
+                      ? Icons.podcasts
+                      : Icons.radio,
+                  size: logoSize * 0.5,
+                  color: Colors.white70,
+                ),
+              ),
             ),
           ),
         ),
       ),
     );
 
-    final words = _Words(
+    final words = FullscreenWords(
       name: widget.name,
       line: widget.line,
       status: widget.status,
       footer: widget.footer,
-      width: size.width * 0.8,
+      width: clock ? min(size.width * 0.55, 520) : size.width * 0.8,
+      textAlign: clock ? TextAlign.start : TextAlign.center,
     );
 
     return ValueListenableBuilder<Duration>(
@@ -201,117 +227,101 @@ class _FullscreenStageState extends State<FullscreenStage>
         final palette = _palette(t);
         final drift = burnInDrift(t);
         final glow = Color.lerp(palette.first, Colors.white, 0.3)!;
-        final breath = calm ? 1.0 : breathScale(t, playing: widget.playing);
-        final rings = _ringStrength(t, widget.playing && !calm);
+        final breath = calm || clock
+            ? 1.0
+            : breathScale(t, playing: widget.playing);
+        final rings = _ringStrength(t, widget.playing && !calm && !clock);
 
-        return DecoratedBox(
-          decoration: backdropGradient(palette, backgroundTurn(t)),
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Transform.translate(
-                offset: -drift * 1.5,
-                child: Transform.scale(scale: 1.4, child: blurred),
-              ),
+        final logo = Transform.scale(
+          scale: breath,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(radius),
+              boxShadow: [
+                BoxShadow(
+                  color: glow.withValues(
+                    alpha: style == FullscreenStyle.black ? 0.2 : 0.45,
+                  ),
+                  blurRadius: clock ? 24 : 60,
+                  spreadRadius: clock ? 1 : 4,
+                ),
+              ],
+            ),
+            child: card,
+          ),
+        );
+
+        return Stack(
+          fit: StackFit.expand,
+          children: [
+            ..._background(style, t, palette, drift, blurred),
+            if (!clock)
               CustomPaint(
                 painter: RingsPainter(
                   elapsed: t,
-                  // The column is the logo, a 0.12 gap and a 0.5 box of
-                  // words, so the logo's centre is 0.31 of it above the
-                  // screen's.
-                  centre: size.center(Offset(0, -logoSize * 0.31)) + drift,
+                  // The column is the logo, a gap and the box of words,
+                  // centred, so the logo's centre is half of the gap and
+                  // the box above the screen's.
+                  centre:
+                      size.center(Offset(0, -(gap + wordsHeight) / 2)) + drift,
                   innerRadius: logoSize * 0.55,
                   colour: glow,
-                  strength: rings,
+                  strength: style == FullscreenStyle.black
+                      ? rings * 0.5
+                      : rings,
                 ),
               ),
-              Transform.translate(
-                offset: drift,
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Transform.scale(
-                        scale: breath,
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color: glow.withValues(alpha: 0.45),
-                                blurRadius: 60,
-                                spreadRadius: 4,
-                              ),
-                            ],
-                          ),
-                          child: card,
-                        ),
+            Transform.translate(
+              offset: drift,
+              child: Center(
+                child: clock
+                    ? FullscreenClockFace(logo: logo, words: words)
+                    // The box below the logo is a fixed height, so the
+                    // logo sits in the same place whatever the words, and
+                    // the rings stay centred on it.
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          logo,
+                          SizedBox(height: gap),
+                          SizedBox(height: wordsHeight, child: words),
+                        ],
                       ),
-                      SizedBox(height: logoSize * 0.12),
-                      SizedBox(height: logoSize * 0.5, child: words),
-                    ],
-                  ),
-                ),
               ),
-            ],
-          ),
+            ),
+          ],
         );
       },
     );
   }
-}
 
-/// The station's name and what is on, below the logo.
-///
-/// The box below the logo is a fixed height, so the logo sits in the same
-/// place whatever the words, and the rings stay centred on it.
+  // What lies behind the logo: the turning gradient for Glow (with the
+  // blurred logo drifting the other way) and Clock, the wandering pools for
+  // Colour wash, and nothing at all for Black.
 
-class _Words extends StatelessWidget {
-  const _Words({
-    required this.name,
-    required this.width,
-    this.line,
-    this.status,
-    this.footer,
-  });
-
-  final String name;
-  final String? line;
-  final String? status;
-  final Widget? footer;
-  final double width;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
-    return SizedBox(
-      width: width,
-      child: Column(
-        children: [
-          Text(
-            name,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: text.headlineMedium?.copyWith(color: Colors.white),
-          ),
-          const SizedBox(height: 8),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 800),
-            child: Text(
-              status ?? line ?? '',
-              key: ValueKey(status ?? line),
-              textAlign: TextAlign.center,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: text.titleMedium?.copyWith(color: Colors.white70),
-            ),
-          ),
-          const SizedBox(height: 8),
-          ?footer,
-        ],
+  List<Widget> _background(
+    FullscreenStyle style,
+    Duration t,
+    List<Color> palette,
+    Offset drift,
+    Widget blurred,
+  ) => switch (style) {
+    FullscreenStyle.black => const [ColoredBox(color: Colors.black)],
+    FullscreenStyle.wash => [
+      CustomPaint(
+        painter: WashPainter(elapsed: t, palette: palette),
       ),
-    );
-  }
+    ],
+    FullscreenStyle.clock => [
+      DecoratedBox(decoration: backdropGradient(palette, backgroundTurn(t))),
+      const ColoredBox(color: Colors.black38),
+    ],
+    FullscreenStyle.glow => [
+      DecoratedBox(decoration: backdropGradient(palette, backgroundTurn(t))),
+      Transform.translate(
+        offset: -drift * 1.5,
+        child: Transform.scale(scale: 1.4, child: blurred),
+      ),
+    ],
+  };
 }

@@ -29,30 +29,62 @@ import 'package:markdown_tooltip/markdown_tooltip.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:radiopod/models/station.dart';
+import 'package:radiopod/services/fullscreen_preference.dart';
 import 'package:radiopod/services/player.dart';
+import 'package:radiopod/utils/fullscreen_style.dart';
 import 'package:radiopod/widgets/cast_controls.dart';
 import 'package:radiopod/widgets/now_playing_stop_button.dart';
 
 /// Previous, Play or Stop, and Next along the bottom, an episode's seek bar
-/// above them while one plays, and Exit in the corner. Faded in and out
-/// whole by the screen, so a control that is not shown takes no taps.
+/// above them while one plays, and Style and Exit in the top corners. Faded
+/// in and out whole by the screen, so a control that is not shown takes no
+/// taps.
 
 class FullscreenControls extends StatelessWidget {
   const FullscreenControls({
     super.key,
     required this.stations,
     required this.onExit,
+    required this.onStyle,
   });
 
   final Iterable<Station> stations;
 
   final VoidCallback onExit;
 
+  /// Move to the next style.
+
+  final VoidCallback onStyle;
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       child: Stack(
         children: [
+          Align(
+            alignment: Alignment.topLeft,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: ValueListenableBuilder<FullscreenStyle>(
+                valueListenable: FullscreenPreference.style,
+                builder: (context, style, _) => MarkdownTooltip(
+                  message:
+                      '''
+
+                  **Style: ${style.label}**
+
+                  Change to ${style.next.label}. Settings lists the styles,
+                  and the S key does the same.
+
+                  ''',
+                  child: IconButton.filledTonal(
+                    icon: const Icon(Icons.palette_outlined),
+                    onPressed: onStyle,
+                  ),
+                ),
+              ),
+            ),
+          ),
           Align(
             alignment: Alignment.topRight,
             child: Padding(
