@@ -61,12 +61,6 @@ apps:
       - home
       - network
       - opengl
-
-      # 20261225 gjw The fullscreen player keeps the screen awake through
-      # wakelock_plus, which asks the session's screensaver over D-Bus.
-      # Auto-connected.
-
-      - screen-inhibit-control
       - wayland
       - x11
 
@@ -78,6 +72,12 @@ apps:
       # stream connects, the UI says Playing, and nothing is heard.
 
       - audio-playback
+
+      # 20261225 gjw The fullscreen player keeps the screen awake through
+      # wakelock_plus, which asks the session's screensaver over D-Bus.
+      # Auto-connected.
+
+      - screen-inhibit-control
     environment:
 
       # 20261221 gjw solidpod keeps the security key through

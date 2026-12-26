@@ -39,6 +39,7 @@ snap:
     LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/blas:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/lapack:$LD_LIBRARY_PATH
   plugs:
   - audio-playback
+  - screen-inhibit-control
   stage-packages:
   - libmpv2
 summary: Privacy-first internet radio and podcast player
