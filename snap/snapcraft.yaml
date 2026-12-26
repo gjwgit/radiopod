@@ -62,23 +62,6 @@ apps:
       - network
       - opengl
 
-      # 20260924 gjw solidpod keeps the security key through
-      # flutter_secure_storage, which on GNU/Linux is libsecret talking to
-      # gnome-keyring over the org.freedesktop.Secret.Service D-Bus name.
-      # Without this plug AppArmor blocks that call and login stops at
-      # "Cannot access secure storage ... An AppArmor policy prevents this
-      # sender from sending this message to this recipient".
-      #
-      # NOT AUTO-CONNECTED. Unlike the other plugs here this one needs
-      # either a snap declaration granted by the store reviewers or, for a
-      # locally installed snap, an explicit
-      #
-      #     snap connect radiopod:password-manager-service
-      #
-      # so declaring it is necessary but on its own not sufficient.
-
-      - password-manager-service
-
       # 20261225 gjw The fullscreen player keeps the screen awake through
       # wakelock_plus, which asks the session's screensaver over D-Bus.
       # Auto-connected.
@@ -95,30 +78,25 @@ apps:
       # stream connects, the UI says Playing, and nothing is heard.
 
       - audio-playback
-
     environment:
-      # 20260921 gjw media_kit finds libmpv at RUNTIME with
-      # DynamicLibrary.open('libmpv.so.2') — it is dlopened by name, not
-      # linked — so the staged copy has to be on the loader path or
-      # playback fails with "Cannot find libmpv at the usual places".
-      # The gnome extension sets LD_LIBRARY_PATH for its own libraries;
-      # this appends the staged arch directory holding libmpv.
-      #
-      # 20260924 gjw The blas and lapack directories are appended because
-      # libmpv depends on libblas.so.3 and liblapack.so.3, and on Ubuntu
-      # those two are chosen by update-alternatives: the real files live
-      # in the blas/ and lapack/ subdirectories and the names the loader
-      # looks for are symlinks in the parent, created by the alternatives
-      # system when the package is INSTALLED. A snap is unpacked, not
-      # installed, so those symlinks never exist and only the
-      # subdirectories are staged.
-      #
-      # The failure is thoroughly misleading. libmpv.so.2 is present and
-      # on the path, but dlopen fails to resolve its two dependencies, and
-      # media_kit reports its generic "Cannot find libmpv at the usual
-      # places — apt install libmpv-dev", which sends you looking for a
-      # missing package on a machine that already has one. `ldd` inside
-      # `snap run --shell radiopod` is what actually names the cause.
+
+      # 20261221 gjw solidpod keeps the security key through
+      # flutter_secure_storage, which on GNU/Linux is libsecret. This was
+      # the password-manager-service plug, talking to gnome-keyring over
+      # org.freedesktop.secrets, but the store never grants that plug
+      # auto-connection ("use secret portal instead"), so a snap using it
+      # is held for manual review and login fails until the user runs
+      # `snap connect`. Instead libsecret's file backend keeps the secrets
+      # encrypted in $SNAP_USER_DATA/.local/share/keyrings, with the key
+      # from the org.freedesktop.portal.Secret portal over the desktop
+      # plug. SECRET_BACKEND=file is required, not optional: without it
+      # flutter_secure_storage_linux (>= 3.0.3) sees gnome-keyring on the
+      # bus and calls the Secret Service directly, which AppArmor blocks.
+
+      SECRET_BACKEND: file
+
+      # From .copier-answers.yml snap.environment.
+
       LD_LIBRARY_PATH: $SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/blas:$SNAP/usr/lib/$CRAFT_ARCH_TRIPLET_BUILD_FOR/lapack:$LD_LIBRARY_PATH
 
 # 20260921 gjw The `flutter_secure_storage` package (and maybe

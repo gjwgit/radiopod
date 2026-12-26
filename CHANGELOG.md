@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.7 Offline Episodes
 
++ Episode row buttons fit on the desktop again [2.7.1 20261226 gjw]
 + Keep episodes offline till heard, scroll to older ones [2.7.0 20261226 gjw]
 
 ## 2.6 Fullscreen

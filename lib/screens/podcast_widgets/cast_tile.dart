@@ -194,16 +194,23 @@ class _CastTileState extends State<CastTile> {
     );
   }
 
-  // ListTile gives its trailing widget at most 56 pixels of height, so the
-  // two stacked buttons are 28 each, and wider than tall to be easy to hit.
+  // ListTile gives its trailing widget at most 56 pixels of height plus the
+  // visual density's adjustment, which is -8 on the desktop (compact), so
+  // the two stacked buttons share that, and are wider than tall to hit.
 
-  static final _compact = IconButton.styleFrom(
-    padding: EdgeInsets.zero,
-    minimumSize: const Size(44, 28),
-    fixedSize: const Size(44, 28),
-    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-    iconSize: 22,
-  );
+  ButtonStyle get _compact {
+    final density =
+        ListTileTheme.of(context).visualDensity ??
+        Theme.of(context).visualDensity;
+    final size = Size(44, (56 + density.baseSizeAdjustment.dy) / 2);
+    return IconButton.styleFrom(
+      padding: EdgeInsets.zero,
+      minimumSize: size,
+      fixedSize: size,
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      iconSize: 22,
+    );
+  }
 
   /// Keep this episode offline, or stop or delete it.
 
