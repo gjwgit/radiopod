@@ -43,7 +43,8 @@ SolidAppBarAction buildFullscreenAction(BuildContext context) =>
 
       Fill the screen with the logo of the station or podcast on air and
       what is playing, and keep the screen awake. Everything drifts slowly
-      and the colours turn, so nothing burns into the screen.
+      and the colours turn, so nothing burns into the screen. If nothing
+      has been chosen yet, the first station in the list starts.
 
       Tap for the controls, swipe for the next or previous station, and
       press Escape or Back to come back.

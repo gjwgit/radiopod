@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.8 Fullscreen Styles
 
++ Fullscreen starts the first station if none chosen [2.8.1 20261226 gjw]
 + Four fullscreen styles; exit restores the window first [2.8.0 20261226 gjw]
 
 ## 2.7 Offline Episodes

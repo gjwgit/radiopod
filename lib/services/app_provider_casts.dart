@@ -53,6 +53,13 @@ extension PodcastLibrary on AppProvider {
   Station? get firstPodcastToPlay =>
       _stations.where((s) => s.isPodcast && castsToPlay(s.id) > 0).firstOrNull;
 
+  /// The first row of the library that will play, in the user's order: a
+  /// radio station, or a podcast with an episode still to hear. What the
+  /// Fullscreen player starts when nothing has been chosen yet.
+
+  Station? get firstToPlay =>
+      _stations.where((s) => !s.isPodcast || castsToPlay(s.id) > 0).firstOrNull;
+
   /// The same, searched through the playlists in their order, with the
   /// playlist it was found in as its queue: Play on the Playlists page.
 

@@ -87,6 +87,24 @@ class _FullscreenPlayerState extends State<FullscreenPlayer> {
     super.initState();
     _fill(true);
     _wake();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _startIfNothingOn());
+  }
+
+  /// With nothing chosen yet there is nothing for Play to resume, so opening
+  /// the screen starts the first station of the library, the library as its
+  /// queue so a swipe moves along it. A station chosen and then stopped is
+  /// left stopped: the screen may be wanted as a quiet clock.
+
+  Future<void> _startIfNothingOn() async {
+    if (!mounted || Player.handler.mediaItem.value != null) return;
+    final provider = context.read<AppProvider>();
+    final first = provider.firstToPlay;
+    if (first == null) return;
+    try {
+      await provider.play(first, queue: provider.stations);
+    } on Object catch (e) {
+      debugPrint('[FullscreenPlayer] start ${first.name}: $e');
+    }
   }
 
   @override
