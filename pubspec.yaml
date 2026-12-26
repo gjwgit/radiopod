@@ -93,7 +93,7 @@ dependencies:
   # parser, already present transitively; the feed handling in
   # lib/utils/rss.dart is our own, so no podcast package is needed.
 
-  xml: ^7.1.0
+  xml: ^7.4.0
 
 dev_dependencies:
   flutter_test:

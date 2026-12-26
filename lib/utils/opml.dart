@@ -83,7 +83,8 @@ List<OpmlFeed> parseOpml(String xml) {
 /// `title`, which some readers look for instead.
 
 String writeOpml(List<OpmlFeed> feeds, {String title = 'Podcasts'}) {
-  final b = XmlBuilder()..processing('xml', 'version="1.0" encoding="UTF-8"');
+  final b = XmlNodeBuilder()
+    ..processing('xml', 'version="1.0" encoding="UTF-8"');
   b.element(
     'opml',
     attributes: {'version': '2.0'},
