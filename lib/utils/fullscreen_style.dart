@@ -53,11 +53,11 @@ enum FullscreenStyle {
     "Soft pools of the logo's colours wander slowly behind it.",
   ),
 
-  /// The time, large, with the station and what is on beneath it.
+  /// The time and date, large, with the station and what is on beneath it.
   clock(
     'Clock',
-    'The time, large, with a small logo and what is on beneath it. A '
-        'bedside radio.',
+    'The time to the second and the day and date, large, with a small '
+        'logo and what is on beneath them. A bedside radio.',
   );
 
   const FullscreenStyle(this.label, this.description);
