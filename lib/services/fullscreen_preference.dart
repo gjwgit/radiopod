@@ -43,15 +43,22 @@ class FullscreenPreference {
   FullscreenPreference._();
 
   static const _key = 'fullscreen_style';
+  static const _secondsKey = 'fullscreen_clock_seconds';
 
   /// The style in use.
 
   static final style = ValueNotifier(FullscreenStyle.glow);
 
+  /// Whether the Clock style shows the seconds. On by default; a clock
+  /// whose last digits never stop changing can be too busy by the bed.
+
+  static final seconds = ValueNotifier(true);
+
   static Future<void> load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
       style.value = FullscreenStyle.fromName(prefs.getString(_key));
+      seconds.value = prefs.getBool(_secondsKey) ?? true;
     } on Object catch (e) {
       debugPrint('[FullscreenPreference] could not read: $e');
     }
@@ -64,6 +71,18 @@ class FullscreenPreference {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key, choice.name);
+    } on Object catch (e) {
+      debugPrint('[FullscreenPreference] could not write: $e');
+    }
+  }
+
+  /// Show the Clock's seconds, or not, now and from now on.
+
+  static Future<void> saveSeconds(bool on) async {
+    seconds.value = on;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_secondsKey, on);
     } on Object catch (e) {
       debugPrint('[FullscreenPreference] could not write: $e');
     }

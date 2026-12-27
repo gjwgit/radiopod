@@ -29,8 +29,10 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-/// The time to the second, large and thin, the day and date beneath it, and
-/// [logo] and [words] side by side below.
+import 'package:radiopod/services/fullscreen_preference.dart';
+
+/// The time, large and thin, to the second unless Settings turns that off;
+/// the day and date beneath it, and [logo] and [words] side by side below.
 ///
 /// Rebuilt by the stage on every frame, so the time reads the clock itself
 /// and needs no timer of its own. The 12 or 24 hour form follows the
@@ -60,6 +62,7 @@ class FullscreenClockFace extends StatelessWidget {
       now,
       local,
       h24: MediaQuery.alwaysUse24HourFormatOf(context),
+      seconds: FullscreenPreference.seconds.value,
     );
     final colour = Colors.white.withValues(alpha: 0.85);
 
@@ -106,7 +109,8 @@ class FullscreenClockFace extends StatelessWidget {
   }
 }
 
-/// [now] as the clock shows it, to the second: 14:05:09, or 2:05:09 PM.
+/// [now] as the clock shows it: 14:05:09, or 2:05:09 PM, and without the
+/// seconds unless [seconds].
 ///
 /// MaterialLocalizations formats hours and minutes only, so the seconds are
 /// added here, with the hour in the locale's own form.
@@ -115,17 +119,18 @@ String clockText(
   DateTime now,
   MaterialLocalizations local, {
   required bool h24,
+  bool seconds = true,
 }) {
   final tod = TimeOfDay.fromDateTime(now);
   final hour = local.formatHour(tod, alwaysUse24HourFormat: h24);
   final mm = local.formatMinute(tod);
-  final ss = now.second.toString().padLeft(2, '0');
-  if (h24) return '$hour:$mm:$ss';
+  final ss = seconds ? ':${now.second.toString().padLeft(2, '0')}' : '';
+  if (h24) return '$hour:$mm$ss';
   final period = tod.period == DayPeriod.am
       ? local.anteMeridiemAbbreviation
       : local.postMeridiemAbbreviation;
 
-  return '$hour:$mm:$ss $period';
+  return '$hour:$mm$ss $period';
 }
 
 const _days = [

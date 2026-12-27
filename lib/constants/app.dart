@@ -111,7 +111,7 @@ Signing into {appName} will set up your Pod so that playlists can be shared with
 /// Podcast Index and each podcast's own feed. Radio-Browser's terms of use
 /// require it. Bump the version with the app's.
 
-const userAgent = 'RadioPod/2.8.2 (+https://github.com/gjwgit/radiopod)';
+const userAgent = 'RadioPod/2.8.3 (+https://github.com/gjwgit/radiopod)';
 
 /// Notification channel identity for the Android media notification.
 ///

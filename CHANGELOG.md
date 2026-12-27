@@ -22,6 +22,7 @@ Williams](https://togaware.com/Graham.Williams.html).
 
 ## 2.8 Fullscreen Styles
 
++ Settings can hide the fullscreen clock's seconds [2.8.3 20261227 gjw]
 + Fullscreen clock shows seconds and the day and date [2.8.2 20261227 gjw]
 + Fullscreen starts the first station if none chosen [2.8.1 20261226 gjw]
 + Four fullscreen styles; exit restores the window first [2.8.0 20261226 gjw]

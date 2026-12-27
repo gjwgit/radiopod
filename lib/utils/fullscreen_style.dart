@@ -56,7 +56,7 @@ enum FullscreenStyle {
   /// The time and date, large, with the station and what is on beneath it.
   clock(
     'Clock',
-    'The time to the second and the day and date, large, with a small '
+    'The time and the day and date, large, with a small '
         'logo and what is on beneath them. A bedside radio.',
   );
 

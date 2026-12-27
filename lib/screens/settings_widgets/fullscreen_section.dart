@@ -76,6 +76,19 @@ class FullscreenSection extends StatelessWidget {
             ),
           ),
         ),
+        ValueListenableBuilder<bool>(
+          valueListenable: FullscreenPreference.seconds,
+          builder: (context, on, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            value: on,
+            onChanged: FullscreenPreference.saveSeconds,
+            title: const Text('Seconds on the clock'),
+            subtitle: const Text(
+              'Show the seconds in the Clock style. Turn off for a calmer '
+              'clock that changes once a minute.',
+            ),
+          ),
+        ),
       ],
     );
   }
