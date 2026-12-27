@@ -2,6 +2,9 @@
   "@context": "https://www.w3.org/ns/solid/oidc-context.jsonld",
   "client_id": "https://gjwgit.github.io/radiopod/client-profile.jsonld",
   "client_name": "RadioPod",
+  "client_uri": "https://gjwgit.github.io/radiopod/",
+  "logo_uri": "https://gjwgit.github.io/radiopod/web/icons/Icon-192.png",
+  "policy_uri": "https://gjwgit.github.io/radiopod/privacy.html",
   "application_type": "native",
   "redirect_uris": [
     "https://radiopod.solidcommunity.au/redirect.html",
